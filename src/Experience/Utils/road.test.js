@@ -3,12 +3,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { ROAD, isOnRoad } from "./road.js";
 
-test("both Graces are on the road", () => {
+test("the Grace and the ruins are on the road", () => {
   assert.equal(isOnRoad(0, 0), true);
   assert.equal(isOnRoad(-70, -70), true);
 });
 
-test("the road bends away from the straight line between the Graces", () => {
+test("the road bends away from the straight line between the Grace and the ruins", () => {
   assert.equal(isOnRoad(-35, -35), false);
 });
 

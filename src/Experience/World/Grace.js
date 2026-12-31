@@ -9,7 +9,7 @@ import Petals, { PETALS_LIFE } from "./Grace/Petals";
 import Rings from "./Grace/Rings";
 import Streaks from "./Grace/Streaks";
 
-const REACH = 14; // the platform keeps the player almost 12 units away
+const REACH = 14; // as far as the clearing around it
 const KNEEL_DELAY = 2; // seconds until the hand reaches the Grace
 
 export default class Grace {

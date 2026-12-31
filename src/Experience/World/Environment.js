@@ -6,7 +6,7 @@ import { wind } from "../Materials/FlexibleToonMaterial";
 export default class Environment {
   constructor() {
     this.params = {
-      // Dusk: dim blue sky and cool moonlight, so the Graces stand out
+      // Dusk: dim blue sky and cool moonlight, so the Grace stands out
       ambientLightColor: "#6377a8",
       ambientLightIntensity: 1.0,
       directionalLightColor: "#a6bcf2",

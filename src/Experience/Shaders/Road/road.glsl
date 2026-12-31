@@ -3,7 +3,7 @@
 // Grace at (0, 0) and ends at the ruins at (-70, -70).
 
 const float ROAD_HALF_WIDTH = 10.0;
-const float ROAD_LENGTH = 98.995; // between the two Graces
+const float ROAD_LENGTH = 98.995; // from the Grace to the ruins
 const float START_CLEARING = 14.0;
 const float RUINS_CLEARING = 19.0;
 const float STONE_SIZE = 1.7;
@@ -27,7 +27,7 @@ float roadNoise(vec2 p) {
     );
 }
 
-// Sideways bend. Zero at both Graces, so the road always passes through them.
+// Sideways bend. Zero at the Grace and the ruins, so the road always reaches both.
 float roadBend(float along) {
     float anchor = sin(along * 3.14159265 / ROAD_LENGTH);
     return anchor * (13.0 + 9.0 * sin(along * 0.037 + 0.8));

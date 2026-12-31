@@ -137,6 +137,15 @@ export class FlexibleToonMaterial extends THREE.MeshToonMaterial {
           `#include <shadowmap_vertex>
           vec4 worldOrigin = modelMatrix * vec4(instancePosition, 1.0);
         vShadowCoord = directionalShadowMatrix[0] * worldOrigin;
+
+        // One shadow sample per blade, taken at its root
+        #if defined( USE_SHADOWMAP ) && NUM_POINT_LIGHT_SHADOWS > 0
+          #pragma unroll_loop_start
+          for ( int i = 0; i < NUM_POINT_LIGHT_SHADOWS; i ++ ) {
+            vPointShadowCoord[ i ] = pointShadowMatrix[ i ] * worldOrigin;
+          }
+          #pragma unroll_loop_end
+        #endif
 `,
         );
       }
@@ -171,6 +180,23 @@ export class FlexibleToonMaterial extends THREE.MeshToonMaterial {
         }
 
         #define getShadow getToonShadow
+
+        #if NUM_POINT_LIGHT_SHADOWS > 0
+
+        // Same, but the shadow map is a cube around the light
+        float getToonPointShadow( samplerCubeShadow shadowMap, vec2 shadowMapSize, float shadowIntensity, float shadowBias, float shadowRadius, vec4 shadowCoord, float near, float far ) {
+          vec3 away = abs( shadowCoord.xyz );
+          float depth = max( max( away.x, away.y ), away.z );
+          if ( depth < near || depth > far ) return 1.0;
+
+          float compare = far * ( depth - near ) / ( depth * ( far - near ) ) + shadowBias;
+          float lit = step( 0.5, texture( shadowMap, vec4( normalize( shadowCoord.xyz ), compare ) ) );
+          return mix( 1.0, lit, shadowIntensity );
+        }
+
+        #define getPointShadow getToonPointShadow
+
+        #endif
 
         #endif
         `,
@@ -280,7 +306,7 @@ export class FlexibleToonMaterial extends THREE.MeshToonMaterial {
 
 		#if defined( USE_SHADOWMAP ) && ( UNROLLED_LOOP_INDEX < NUM_POINT_LIGHT_SHADOWS ) && ( defined( SHADOWMAP_TYPE_PCF ) || defined( SHADOWMAP_TYPE_BASIC ) )
 		pointLightShadow = pointLightShadows[ i ];
-		directLight.color *= ( directLight.visible && receiveShadow ) ? getPointShadow( pointShadowMap[ i ], pointLightShadow.shadowMapSize, pointLightShadow.shadowIntensity, pointLightShadow.shadowBias, pointLightShadow.shadowRadius, vShadowCoord, pointLightShadow.shadowCameraNear, pointLightShadow.shadowCameraFar ) : 1.0;
+		directLight.color *= ( directLight.visible && receiveShadow ) ? getPointShadow( pointShadowMap[ i ], pointLightShadow.shadowMapSize, pointLightShadow.shadowIntensity, pointLightShadow.shadowBias, pointLightShadow.shadowRadius, vPointShadowCoord[ i ], pointLightShadow.shadowCameraNear, pointLightShadow.shadowCameraFar ) : 1.0;
 		#endif
 
 		RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );

@@ -7,6 +7,7 @@ import Grass2 from "./Grass2";
 import Grass3 from "./Grass3";
 import GrassTrail from "./GrassTrail";
 import Grace from "./Grace";
+import Fireflies from "./Fireflies";
 import Physics from "./Physics";
 import Character from "./Character";
 
@@ -38,8 +39,7 @@ export default class World {
     this.pillars = new Pillars();
     this.environment = new Environment();
     this.grace = new Grace({ position: [0, 0, 0], title: "About me" });
-    // On top of the stone platform
-    this.grace2 = new Grace({ position: [-70, 5.2, -70], title: "Projects" });
+    this.fireflies = new Fireflies({ position: [-70, 0, -70] }); // at the ruins
     this.groundSize = this.camera.groundSize;
     this.isBuilt = true;
   }
@@ -75,12 +75,10 @@ export default class World {
     if (this.grass) this.grass.update();
     if (this.grass2) this.grass2.update();
     if (this.grass3) this.grass3.update();
-    if (this.grace) this.grace.update();
-    if (this.grace2) {
-      this.grace2.update();
-      this.experience.graceButton.toggle(
-        this.grace.trigger.isAvailable || this.grace2.trigger.isAvailable,
-      );
+    if (this.grace) {
+      this.grace.update();
+      this.experience.graceButton.toggle(this.grace.trigger.isAvailable);
     }
+    if (this.fireflies) this.fireflies.update();
   }
 }

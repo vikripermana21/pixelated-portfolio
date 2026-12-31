@@ -8,6 +8,8 @@ export default class Floor {
     this.params = {
       color: "#56704a",
       step: 10.0,
+      dirtColor: "#8a735c",
+      stoneColor: "#94806b",
     };
     this.experience = new Experience();
     this.world = this.experience.world;
@@ -39,6 +41,15 @@ export default class Floor {
           );
         });
 
+      for (const [key, uniform, label] of [
+        ["dirtColor", "uDirtColor", "Road Dirt Color"],
+        ["stoneColor", "uStoneColor", "Road Stone Color"],
+      ]) {
+        this.tweaks.addBinding(this.params, key, { label }).on("change", (ev) => {
+          this.mat.userData[uniform].set(ev.value);
+        });
+      }
+
       this.tweaks.addBinding(this.params, "step", {
         label: "Step Lighting",
         min: 1,
@@ -55,6 +66,9 @@ export default class Floor {
     this.mat = new FlexibleToonMaterial({
       color: new THREE.Color(this.params.color),
       isGrass: false,
+      isGround: true,
+      dirtColor: this.params.dirtColor,
+      stoneColor: this.params.stoneColor,
       step: this.params.step,
     });
     this.instance = new THREE.Mesh(this.geo, this.mat);

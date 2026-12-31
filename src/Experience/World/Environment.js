@@ -122,8 +122,10 @@ export default class Environment {
     this.directionalLight.shadow.camera.bottom = -radius;
     this.directionalLight.shadow.camera.near = -1;
     this.directionalLight.shadow.camera.far = 1000;
-    this.directionalLight.shadow.bias = -0.0005;
-    this.directionalLight.shadow.normalBias = 0.02;
+    // No bias: it detaches shadows from the feet, and nothing here both casts and
+    // receives shadows, so there is no self-shadowing to prevent
+    this.directionalLight.shadow.bias = 0;
+    this.directionalLight.shadow.normalBias = 0;
 
     this.scene.add(this.directionalLight, this.directionalLight.target);
 

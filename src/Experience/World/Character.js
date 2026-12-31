@@ -2,6 +2,7 @@ import * as THREE from "three";
 import Experience from "../Experience";
 import FootstepBank from "../Utils/FootstepBank";
 import { inputStore } from "../Utils/Store";
+import { isOnRoad } from "../Utils/road";
 import {
   damp,
   dampAngle,
@@ -35,6 +36,10 @@ export default class Character {
     this.maxDelta = 0.05; // avoids a jump after returning to the tab
     this.velocity = new THREE.Vector3();
     this.gravity = -9.81;
+
+    // ---- Collider ----
+    this.colliderHalfHeight = 0.5;
+    this.skin = 0.01; // gap the character controller keeps to the ground
 
     // ---- Footstep state ----
     this.rightFootUp = false;
@@ -83,11 +88,17 @@ export default class Character {
   async initSound() {
     this.listener = new THREE.AudioListener();
     this.camera.instance.add(this.listener);
-    const buffers = Object.keys(this.resources.items)
-      .filter((item) => item.includes("grassWalk"))
-      .map((item) => this.resources.items[item]);
 
-    this.audio = new FootstepBank(this.listener, buffers);
+    const createBank = (prefix) => {
+      const buffers = Object.keys(this.resources.items)
+        .filter((name) => name.startsWith(prefix))
+        .map((name) => this.resources.items[name]);
+      return new FootstepBank(this.listener, buffers, { pitchVariation: 0.08 });
+    };
+    this.footsteps = {
+      grass: createBank("grassStep"),
+      dirt: createBank("dirtStep"),
+    };
   }
 
   /* -------------------------------------------------------------------------- */
@@ -105,6 +116,8 @@ export default class Character {
 
     this.instance.position.set(0, 5, 30);
     this.model.scale.setScalar(5);
+    // The body's origin is the middle of the collider, the model's is its feet
+    this.model.position.y = -(this.colliderHalfHeight + this.skin);
 
     this.scene.add(this.instance);
     this.instance.add(this.model);
@@ -138,7 +151,11 @@ export default class Character {
     const rbDesc = this.physics.rapier.RigidBodyDesc.kinematicPositionBased();
     this.rigidBody = this.physics.world.createRigidBody(rbDesc);
 
-    const colDesc = this.physics.rapier.ColliderDesc.cuboid(1.5, 0.5, 1.5);
+    const colDesc = this.physics.rapier.ColliderDesc.cuboid(
+      1.5,
+      this.colliderHalfHeight,
+      1.5,
+    );
     this.collider = this.physics.world.createCollider(colDesc, this.rigidBody);
 
     const pos = this.instance.getWorldPosition(new THREE.Vector3());
@@ -147,7 +164,7 @@ export default class Character {
     this.rigidBody.setRotation(rot);
 
     this.characterController =
-      this.physics.world.createCharacterController(0.01);
+      this.physics.world.createCharacterController(this.skin);
     this.characterController.setApplyImpulsesToDynamicBodies(true);
   }
 
@@ -311,24 +328,33 @@ export default class Character {
     this.camera.updateCamera(this.instance);
   }
 
+  playFootstep(foot, position, volume) {
+    const surface = isOnRoad(position.x, position.z) ? "dirt" : "grass";
+    this.footsteps[surface].play(foot, volume);
+  }
+
   updateFootsteps() {
     const isRunning =
       this.animation.current === this.animation.actions.running;
     const volume = isRunning ? 1.0 : 0.5;
-    const rightY = this.rightFootProbe.getWorldPosition(new THREE.Vector3()).y;
-    const leftY = this.leftFootProbe.getWorldPosition(new THREE.Vector3()).y;
+    // Heights above the ground the character stands on
+    const ground = this.instance.position.y + this.model.position.y;
+    const right = this.rightFootProbe.getWorldPosition(new THREE.Vector3());
+    const left = this.leftFootProbe.getWorldPosition(new THREE.Vector3());
+    const rightY = right.y - ground;
+    const leftY = left.y - ground;
 
-    if (rightY >= 1.3) this.rightFootUp = true;
-    if (leftY >= 1.3) this.leftFootUp = true;
+    if (rightY >= 0.79) this.rightFootUp = true;
+    if (leftY >= 0.79) this.leftFootUp = true;
 
-    if (this.rightFootUp && rightY <= 1.1) {
+    if (this.rightFootUp && rightY <= 0.59) {
       this.rightFootUp = false;
-      this.audio.play(this.rightFootProbe, volume);
+      this.playFootstep(this.rightFootProbe, right, volume);
     }
 
-    if (this.leftFootUp && leftY <= 1.1) {
+    if (this.leftFootUp && leftY <= 0.59) {
       this.leftFootUp = false;
-      this.audio.play(this.leftFootProbe, volume);
+      this.playFootstep(this.leftFootProbe, left, volume);
     }
   }
 }

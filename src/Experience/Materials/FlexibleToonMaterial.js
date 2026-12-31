@@ -1,10 +1,14 @@
 import * as THREE from "three";
+import road from "../Shaders/Road/road.glsl";
 
 export class FlexibleToonMaterial extends THREE.MeshToonMaterial {
   constructor(params = {}) {
     super(params);
 
     this.userData.isGrass = params.isGrass;
+    this.userData.isGround = params.isGround; // paints the road
+    this.userData.uDirtColor = new THREE.Color(params.dirtColor);
+    this.userData.uStoneColor = new THREE.Color(params.stoneColor);
     this.userData.uTime = params.time ?? 0.0;
     this.userData.uStep = params.step ?? 10.0;
 
@@ -20,6 +24,8 @@ export class FlexibleToonMaterial extends THREE.MeshToonMaterial {
       shader.uniforms.uTime = { value: this.userData.uTime };
       shader.uniforms.uStep = { value: this.userData.uStep };
       shader.uniforms.IS_GRASS = { value: this.userData.isGrass };
+      shader.uniforms.uDirtColor = { value: this.userData.uDirtColor };
+      shader.uniforms.uStoneColor = { value: this.userData.uStoneColor };
       shader.uniforms.uCenter = { value: this.userData.uCenter };
       shader.uniforms.uPatchSize = { value: this.userData.uPatchSize };
       shader.uniforms.uWindStrength = { value: 1.35 };
@@ -48,7 +54,14 @@ export class FlexibleToonMaterial extends THREE.MeshToonMaterial {
             `,
       );
 
+      if (this.userData.isGround) this.addRoad(shader);
+
       if (this.userData.isGrass) {
+        shader.vertexShader = shader.vertexShader.replace(
+          "void main() {",
+          `${road}
+          void main() {`,
+        );
         shader.vertexShader = shader.vertexShader.replace(
           "#include <begin_vertex>",
           `
@@ -84,6 +97,11 @@ export class FlexibleToonMaterial extends THREE.MeshToonMaterial {
 
             // World offset -> blade space (instances are rotated, never scaled)
             transformed += transpose(mat3(instanceMatrix)) * wrapOffset;
+
+            // 🛤 No blades on the road: collapse them to nothing, with a ragged edge
+            if (roadDistance(instancePosition.xz) < instanceSeed * 1.6 - 0.4) {
+              transformed = vec3(0.0);
+            }
           `,
         );
         shader.vertexShader = shader.vertexShader.replace(
@@ -406,6 +424,43 @@ export class FlexibleToonMaterial extends THREE.MeshToonMaterial {
       //         `,
       // );
     };
+  }
+
+  // Without this, three may reuse the floor's shader for the pillars
+  customProgramCacheKey() {
+    return `toon-${!!this.userData.isGrass}-${!!this.userData.isGround}`;
+  }
+
+  addRoad(shader) {
+    shader.vertexShader = shader.vertexShader
+      .replace("void main() {", "varying vec2 vGround;\nvoid main() {")
+      .replace(
+        "#include <project_vertex>",
+        `#include <project_vertex>
+        vGround = (modelMatrix * vec4(transformed, 1.0)).xz;`,
+      );
+
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        "void main() {",
+        `varying vec2 vGround;
+        uniform vec3 uDirtColor;
+        uniform vec3 uStoneColor;
+        ${road}
+        void main() {`,
+      )
+      .replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+        float road = roadDistance(vGround);
+        if (road < 0.0) diffuseColor.rgb = uDirtColor;`,
+      )
+      // Tones go on after the lighting, so its steps don't exaggerate them
+      .replace(
+        "#include <opaque_fragment>",
+        `if (road < 0.0) outgoingLight *= roadSurface(vGround, road, uStoneColor / uDirtColor);
+        #include <opaque_fragment>`,
+      );
   }
 
   setPatch(size) {

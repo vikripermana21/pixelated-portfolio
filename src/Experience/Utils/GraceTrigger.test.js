@@ -31,3 +31,23 @@ test("later presses rest instead of discovering again", () => {
   release(trigger, 5);
   assert.deepEqual(press(trigger, 5), ["rest"]);
 });
+
+test("can be touched only within reach and while nothing is pressed", () => {
+  const trigger = new GraceTrigger(12);
+  assert.equal(trigger.isAvailable, false);
+
+  trigger.update(false, 12.1);
+  assert.equal(trigger.isAvailable, false);
+
+  trigger.update(false, 5);
+  assert.equal(trigger.isAvailable, true);
+
+  trigger.update(true, 5); // kneeling
+  assert.equal(trigger.isAvailable, false);
+
+  trigger.update(false, 5);
+  assert.equal(trigger.isAvailable, true);
+
+  trigger.update(false, 20);
+  assert.equal(trigger.isAvailable, false);
+});

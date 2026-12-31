@@ -81,3 +81,41 @@ p {
     color: #b8702a;
     white-space: nowrap;
 }
+
+.grace-button {
+    display: none;
+    position: fixed;
+    right: max(24px, env(safe-area-inset-right));
+    bottom: max(40px, env(safe-area-inset-bottom));
+    z-index: 60;
+    min-height: 56px;
+    padding: 0 28px;
+    border: 1px solid rgb(240 160 64 / 0.7);
+    border-radius: 28px;
+    background: rgb(0 0 0 / 0.75);
+    color: #ffc071;
+    font-family: "Cormorant Garamond", "Palatino Linotype", Palatino, "Times New Roman", serif;
+    font-size: 20px;
+    letter-spacing: 0.04em;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.25s, visibility 0.25s;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+.grace-button--visible {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+}
+.grace-button:active {
+    background: rgb(90 50 10 / 0.9);
+}
+/* Keyboard players press E instead */
+@media (any-pointer: coarse) {
+    .grace-button {
+        display: block;
+    }
+}

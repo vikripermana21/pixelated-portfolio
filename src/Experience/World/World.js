@@ -46,6 +46,11 @@ export default class World {
     if (this.grass2) this.grass2.update();
     if (this.grass3) this.grass3.update();
     if (this.grace) this.grace.update();
-    if (this.grace2) this.grace2.update();
+    if (this.grace2) {
+      this.grace2.update();
+      this.experience.graceButton.toggle(
+        this.grace.trigger.isAvailable || this.grace2.trigger.isAvailable,
+      );
+    }
   }
 }

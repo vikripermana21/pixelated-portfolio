@@ -5,6 +5,7 @@ import Composer from "./Composer";
 import Renderer from "./Renderer";
 import sources from "./sources";
 import Banner from "./UI/Banner";
+import GraceButton from "./UI/GraceButton";
 import InputController from "./UI/InputController";
 import Debug from "./Utils/Debug";
 import Resources from "./Utils/Resources";
@@ -45,6 +46,7 @@ export default class Experience {
     this.renderer = new Renderer();
     this.composer = new Composer();
     this.banner = new Banner();
+    this.graceButton = new GraceButton();
     this.world = new World();
 
     this.sizes.on("resize", () => {

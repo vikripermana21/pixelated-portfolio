@@ -8,6 +8,13 @@ export default class Debug {
       this.ui = new Pane({
         title: "Tweaks",
       });
+
+      // The joystick listens on the whole page: keep presses on the panel from it
+      for (const type of ["pointerdown", "mousedown", "touchstart"]) {
+        this.ui.element.addEventListener(type, (event) => {
+          event.stopPropagation();
+        });
+      }
     }
   }
 }

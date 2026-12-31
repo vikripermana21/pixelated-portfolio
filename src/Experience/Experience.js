@@ -63,7 +63,6 @@ export default class Experience {
     this.stats.begin();
     this.camera.update();
     this.world.update();
-    this.joystickController.update();
     this.composer.update();
     this.stats.end();
   }

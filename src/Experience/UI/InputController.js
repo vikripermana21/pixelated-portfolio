@@ -20,6 +20,23 @@ export default class InputController {
     window.addEventListener("keyup", (event) => {
       this.onKeyUp(event);
     });
+
+    // Key releases are lost while the window is not focused
+    window.addEventListener("blur", () => {
+      this.releaseAll();
+    });
+  }
+
+  releaseAll() {
+    this.keyPressed = {};
+    inputStore.setState({
+      forward: false,
+      backward: false,
+      left: false,
+      right: false,
+      run: false,
+      stick: { x: 0, y: 0 },
+    });
   }
 
   onKeyDown(event) {
@@ -46,6 +63,7 @@ export default class InputController {
         inputStore.setState({ right: true });
         break;
       case "ShiftLeft":
+      case "ShiftRight":
         inputStore.setState({ run: true });
         break;
     }
@@ -71,6 +89,7 @@ export default class InputController {
         inputStore.setState({ right: false });
         break;
       case "ShiftLeft":
+      case "ShiftRight":
         inputStore.setState({ run: false });
         break;
     }

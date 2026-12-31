@@ -2,27 +2,12 @@ import * as THREE from "three";
 import Experience from "../Experience";
 import FootstepBank from "../Utils/FootstepBank";
 import { inputStore } from "../Utils/Store";
-
-const normalizeAngle = (angle) => {
-  while (angle > Math.PI) angle -= 2 * Math.PI;
-  while (angle < -Math.PI) angle += 2 * Math.PI;
-  return angle;
-};
-
-const lerpAngle = (start, end, t) => {
-  start = normalizeAngle(start);
-  end = normalizeAngle(end);
-
-  if (Math.abs(end - start) > Math.PI) {
-    if (end > start) {
-      start += 2 * Math.PI;
-    } else {
-      end += 2 * Math.PI;
-    }
-  }
-
-  return normalizeAngle(start + (end - start) * t);
-};
+import {
+  damp,
+  dampAngle,
+  keysToVector,
+  screenToWorld,
+} from "../Utils/movement";
 
 export default class Character {
   constructor() {
@@ -36,21 +21,20 @@ export default class Character {
     this.resource = this.resources.items.characterModel;
 
     // ---- State ----
-    this.forward = false;
-    this.backward = false;
-    this.left = false;
-    this.right = false;
-    this.run = false;
+    this.input = inputStore.getState();
     this.touchGrace = false;
     this.prevTouchGrace = false;
 
     // ---- Movement tuning ----
     this.walkSpeed = 10;
     this.runSpeed = 20;
-    this.turnSpeed = 0.5;
-    this.currentYaw = 0;
+    // Smoothing rates: about 2.3 / rate seconds to get 90% there
+    this.accelerationRate = 23;
+    this.stopRate = 30;
+    this.turnRate = 15;
+    this.maxDelta = 0.05; // avoids a jump after returning to the tab
+    this.velocity = new THREE.Vector3();
     this.gravity = -9.81;
-    this.characterRotationTarget = 0;
 
     // ---- Footstep state ----
     this.rightFootUp = false;
@@ -73,14 +57,8 @@ export default class Character {
 
   initInput() {
     inputStore.subscribe((state) => {
-      this.forward = state.forward;
-      this.backward = state.backward;
-      this.left = state.left;
-      this.right = state.right;
-      this.run = state.run;
+      this.input = state;
       this.touchGrace = state.touchGrace;
-      this.mouse = state.mouse;
-      this.isClicking = state.isClicking;
 
       const pressed = state.touchGrace && !this.prevTouchGrace;
       this.prevTouchGrace = state.touchGrace;
@@ -157,7 +135,7 @@ export default class Character {
   /* -------------------------------------------------------------------------- */
 
   initPhysics() {
-    const rbDesc = this.physics.rapier.RigidBodyDesc.kinematicVelocityBased();
+    const rbDesc = this.physics.rapier.RigidBodyDesc.kinematicPositionBased();
     this.rigidBody = this.physics.world.createRigidBody(rbDesc);
 
     const colDesc = this.physics.rapier.ColliderDesc.cuboid(1.5, 0.5, 1.5);
@@ -251,7 +229,8 @@ export default class Character {
   /* -------------------------------------------------------------------------- */
 
   update() {
-    const dt = this.time.delta * 0.001;
+    const dt = Math.min(this.time.delta * 0.001, this.maxDelta);
+    if (dt <= 0) return;
 
     this.area.setFromObject(this.model);
 
@@ -262,68 +241,80 @@ export default class Character {
     this.animation.mixer.update(dt);
   }
 
+  // Where the player wants to go: ground velocity in units per second
+  getTargetVelocity() {
+    if (this.touchGrace) return { x: 0, z: 0 };
+
+    const { stick, run } = this.input;
+    const usingStick = stick.x !== 0 || stick.y !== 0;
+    const direction = usingStick ? stick : keysToVector(this.input);
+    const speed = usingStick || run ? this.runSpeed : this.walkSpeed;
+
+    const world = screenToWorld(direction.x, direction.y);
+    return { x: world.x * speed, z: world.z * speed };
+  }
+
   updateMovement(dt) {
-    const vel = new THREE.Vector3();
+    const target = this.getTargetVelocity();
+    const targetSpeed = Math.hypot(target.x, target.z);
 
-    const movement = {
-      x: 0,
-      z: 0,
-    };
+    const rate = targetSpeed > 0 ? this.accelerationRate : this.stopRate;
+    this.velocity.x = damp(this.velocity.x, target.x, rate, dt);
+    this.velocity.z = damp(this.velocity.z, target.z, rate, dt);
+    this.velocity.y = this.gravity;
 
-    vel.y = this.gravity;
-
-    let speed = this.run ? this.runSpeed : this.walkSpeed;
-
-    if (!this.touchGrace) {
-      if (this.forward) {
-        movement.z = 1;
-      }
-      if (this.backward) {
-        movement.z = -1;
-      }
-      if (this.left) {
-        movement.x = 1;
-      }
-      if (this.right) {
-        movement.x = -1;
-      }
+    if (targetSpeed > 0) {
+      this.instance.rotation.y = dampAngle(
+        this.instance.rotation.y,
+        Math.atan2(-this.velocity.x, -this.velocity.z),
+        this.turnRate,
+        dt,
+      );
     }
 
-    if (movement.x !== 0 || movement.z !== 0) {
-      this.characterRotationTarget = Math.atan2(movement.x, movement.z);
-      vel.x = Math.sin(this.characterRotationTarget) * speed * -1;
-      vel.z = Math.cos(this.characterRotationTarget) * speed * -1;
-      if (speed === this.runSpeed) {
-        this.animation.play("running");
-      } else {
-        this.animation.play("walking");
-      }
-    } else {
-      this.animation.play("idle");
-    }
+    this.updateMoveAnimation(targetSpeed);
 
-    this.instance.rotation.y = lerpAngle(
-      this.instance.rotation.y,
-      this.characterRotationTarget,
-      0.1,
+    this.characterController.computeColliderMovement(
+      this.collider,
+      this.velocity.clone().multiplyScalar(dt),
     );
-
-    const frameMove = vel.clone().multiplyScalar(dt);
-    this.characterController.computeColliderMovement(this.collider, frameMove);
-
     const move = this.characterController.computedMovement();
-    this.rigidBody.setLinvel(
-      { x: move.x / dt, y: move.y / dt, z: move.z / dt },
-      true,
+    const position = this.rigidBody.translation();
+    this.rigidBody.setNextKinematicTranslation({
+      x: position.x + move.x,
+      y: position.y + move.y,
+      z: position.z + move.z,
+    });
+  }
+
+  updateMoveAnimation(targetSpeed) {
+    if (targetSpeed === 0) {
+      this.animation.play("idle");
+      return;
+    }
+
+    // Different thresholds up and down, so a half tilted stick doesn't flicker
+    const { walking, running } = this.animation.actions;
+    const isRunning = this.animation.current === running;
+    this.animation.play(
+      targetSpeed > (isRunning ? 12 : 14) ? "running" : "walking",
     );
+
+    // Match the steps to the speed so the feet slide less
+    const { clamp } = THREE.MathUtils;
+    walking.timeScale = clamp(targetSpeed / this.walkSpeed, 0.5, 1.4);
+    running.timeScale = clamp(targetSpeed / this.runSpeed, 0.6, 1);
   }
 
   syncVisuals() {
-    this.instance.position.copy(this.rigidBody.translation());
+    this.instance.position.copy(this.rigidBody.nextTranslation());
     this.camera.updateCamera(this.instance);
   }
 
   updateFootsteps() {
+    const isRunning =
+      this.animation.current === this.animation.actions.running;
+    const volume = isRunning ? 1.0 : 0.5;
     const rightY = this.rightFootProbe.getWorldPosition(new THREE.Vector3()).y;
     const leftY = this.leftFootProbe.getWorldPosition(new THREE.Vector3()).y;
 
@@ -332,12 +323,12 @@ export default class Character {
 
     if (this.rightFootUp && rightY <= 1.1) {
       this.rightFootUp = false;
-      this.audio.play(this.rightFootProbe, this.run ? 1.0 : 0.5);
+      this.audio.play(this.rightFootProbe, volume);
     }
 
     if (this.leftFootUp && leftY <= 1.1) {
       this.leftFootUp = false;
-      this.audio.play(this.leftFootProbe, this.run ? 1.0 : 0.5);
+      this.audio.play(this.leftFootProbe, volume);
     }
   }
 }

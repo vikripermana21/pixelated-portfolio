@@ -37,7 +37,7 @@ export class FlexibleToonMaterial extends THREE.MeshToonMaterial {
         uniform vec2 uCenter;
         uniform float uPatchSize;
 
-        varying vec4 vShadowCoord;
+        flat varying vec4 vShadowCoord;
 
             // Hash
                     float hash(vec3 p) {
@@ -101,7 +101,32 @@ export class FlexibleToonMaterial extends THREE.MeshToonMaterial {
 
         uniform float uStep;
 
-        varying vec4 vShadowCoord;
+        flat varying vec4 vShadowCoord;
+        `,
+      );
+
+      // three softens shadow edges with per-pixel screen noise, which shows up as
+      // flickering dots on the blades. Take one clean sample: lit or in shadow.
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <shadowmap_pars_fragment>",
+        `#include <shadowmap_pars_fragment>
+
+        #if defined( USE_SHADOWMAP ) && defined( SHADOWMAP_TYPE_PCF )
+
+        float getToonShadow( sampler2DShadow shadowMap, vec2 shadowMapSize, float shadowIntensity, float shadowBias, float shadowRadius, vec4 shadowCoord ) {
+          shadowCoord.xyz /= shadowCoord.w;
+          shadowCoord.z += shadowBias;
+
+          bool inFrustum = shadowCoord.x >= 0.0 && shadowCoord.x <= 1.0 && shadowCoord.y >= 0.0 && shadowCoord.y <= 1.0;
+          if ( ! inFrustum || shadowCoord.z > 1.0 ) return 1.0;
+
+          float lit = step( 0.5, texture( shadowMap, shadowCoord.xyz ) );
+          return mix( 1.0, lit, shadowIntensity );
+        }
+
+        #define getShadow getToonShadow
+
+        #endif
         `,
       );
 

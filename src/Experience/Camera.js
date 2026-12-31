@@ -61,6 +61,9 @@ export default class Camera {
     this.controls = new OrbitControls(this.instance, this.canvas);
     this.controls.autoRotate = this.params.autoRotate;
     this.controls.enableDamping = true;
+    // The camera follows the character, and drags belong to the joystick
+    this.controls.enableRotate = false;
+    this.controls.enablePan = false;
     this.controls.minZoom = 1; // zooming out would reveal the edge of the ground
   }
 

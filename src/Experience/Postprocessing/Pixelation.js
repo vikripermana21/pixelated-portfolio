@@ -88,6 +88,7 @@ class PixelationPass extends Pass {
     this._beautyRenderTarget.texture.minFilter = NearestFilter;
     this._beautyRenderTarget.texture.magFilter = NearestFilter;
     this._beautyRenderTarget.texture.type = HalfFloatType;
+    this._beautyRenderTarget.depthTexture = new DepthTexture();
 
     this._depthRenderTarget = new WebGLRenderTarget();
     this._depthRenderTarget.depthTexture = new DepthTexture();
@@ -182,6 +183,7 @@ class PixelationPass extends Pass {
 
     uniforms.tDiffuse.value = this._beautyRenderTarget.texture;
     uniforms.tDepth.value = this._depthRenderTarget.depthTexture;
+    uniforms.tSceneDepth.value = this._beautyRenderTarget.depthTexture;
     uniforms.tNormal.value = this._normalRenderTarget.texture;
 
     if (this.renderToScreen) {
@@ -201,7 +203,8 @@ class PixelationPass extends Pass {
     return new ShaderMaterial({
       uniforms: {
         tDiffuse: { value: null },
-        tDepth: { value: null },
+        tDepth: { value: null }, // outlined objects only
+        tSceneDepth: { value: null }, // everything, including grass
         tNormal: { value: null },
         resolution: { value: new Vector4() },
         normalEdgeStrength: { value: 0 },
@@ -220,6 +223,7 @@ class PixelationPass extends Pass {
       fragmentShader: /* glsl */ `
 				uniform sampler2D tDiffuse;
 				uniform sampler2D tDepth;
+				uniform sampler2D tSceneDepth;
 				uniform sampler2D tNormal;
 				uniform vec4 resolution;
 				uniform float normalEdgeStrength;
@@ -303,7 +307,10 @@ class PixelationPass extends Pass {
 
 					float Strength = dei > 0.0 ? (1.0 - depthEdgeStrength * dei) : (1.0 + normalEdgeStrength * nei);
 
-					gl_FragColor = texel * Strength;
+					// Something without outlines (grass) is in front: hide the edge behind it
+					bool covered = texture2D( tSceneDepth, vUv ).r < depth - 0.00001;
+
+					gl_FragColor = covered ? texel : texel * Strength;
 
 				}
 			`,

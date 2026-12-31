@@ -1,6 +1,7 @@
 import Experience from "../Experience";
 import nipplejs from "nipplejs";
 import { inputStore } from "../Utils/Store";
+import { stickToVector } from "../Utils/movement";
 
 export default class JoystickController {
   constructor() {
@@ -8,6 +9,7 @@ export default class JoystickController {
 
     this.instance;
     this.options = {
+      size: 100,
       maxNumberOfNipples: 1,
       mode: "dynamic",
       restJoystick: true,
@@ -19,54 +21,16 @@ export default class JoystickController {
   }
   setInstance() {
     this.instance = nipplejs.create(this.options);
-  }
 
-  update() {
-    this.instance
-      .on("move", (evt, data) => {
-        const forward = data.vector.y;
-        const turn = data.vector.x;
-        const distance = data.distance;
-        const angle = data.angle.degree;
-
-        if (angle < 130 && angle > 30) {
-          inputStore.setState({ forward: true });
-        } else {
-          inputStore.setState({ forward: false });
-        }
-
-        if (angle < 50 || angle > 300) {
-          inputStore.setState({ right: true });
-        } else {
-          inputStore.setState({ right: false });
-        }
-
-        if (angle > 120 && angle < 230) {
-          inputStore.setState({ left: true });
-        } else {
-          inputStore.setState({ left: false });
-        }
-
-        if (angle > 230 && angle < 320) {
-          inputStore.setState({ backward: true });
-        } else {
-          inputStore.setState({ backward: false });
-        }
-
-        if (distance > 25) {
-          inputStore.setState({ run: true });
-        } else {
-          inputStore.setState({ run: false });
-        }
-      })
-      .on("end", (evt) => {
-        inputStore.setState({
-          forward: false,
-          backward: false,
-          left: false,
-          right: false,
-          run: false,
-        });
+    this.instance.on("move", (evt, data) => {
+      const radius = this.options.size / 2;
+      inputStore.setState({
+        stick: stickToVector(data.angle.radian, data.distance, radius),
       });
+    });
+
+    this.instance.on("end", () => {
+      inputStore.setState({ stick: { x: 0, y: 0 } });
+    });
   }
 }

@@ -8,8 +8,6 @@ export default class Floor {
     this.params = {
       color: "#5c9237",
       step: 10.0,
-      noiseStrength: 0.35,
-      noiseScale: 0.05,
     };
     this.experience = new Experience();
     this.world = this.experience.world;
@@ -17,6 +15,7 @@ export default class Floor {
     this.resources = this.experience.resources;
     this.debug = this.experience.debug;
     this.scene = this.experience.scene;
+    this.camera = this.experience.camera;
     this.grassUniforms =
       this.experience?.world?.grass?.instance?.material?.uniforms?.uColor;
 
@@ -46,25 +45,13 @@ export default class Floor {
         max: 10,
         step: 1,
       });
-
-      this.tweaks.addBinding(this.params, "noiseScale", {
-        label: "Noise Scale",
-        min: 0,
-        max: 1,
-        step: 0.01,
-      });
-
-      this.tweaks.addBinding(this.params, "noiseStrength", {
-        label: "Noise Strength",
-        min: 0,
-        max: 1,
-        step: 0.01,
-      });
     }
   }
 
   setInstance() {
-    this.geo = new THREE.BoxGeometry(300, 300, 2);
+    // Only as big as the view: the floor follows the camera
+    const size = this.camera.groundSize;
+    this.geo = new THREE.BoxGeometry(size, size, 2);
     this.mat = new FlexibleToonMaterial({
       color: new THREE.Color(this.params.color),
       isGrass: false,
@@ -76,19 +63,15 @@ export default class Floor {
     this.instance.receiveShadow = true;
     this.scene.add(this.instance);
 
-    this.world.physics.add(this.instance, "fixed", "cuboid");
+    this.world.physics.addGround();
   }
 
   update() {
+    this.instance.position.x = this.camera.focus.x;
+    this.instance.position.z = this.camera.focus.z;
     this.mat.step = this.params.step;
-    this.mat.noiseScale = this.params.noiseScale;
-    this.mat.noiseStrength = this.params.noiseStrength;
-    this.mat.time = this.time.elapsed * 0.001;
     if (this.world) {
       this.world.grass.instance.material.step = this.params.step;
-      this.world.grass.instance.material.noiseScale = this.params.noiseScale;
-      this.world.grass.instance.material.noiseStrength =
-        this.params.noiseStrength;
       this.world.pillars.model.traverse((child) => {
         if (child instanceof THREE.Mesh) {
           child.material.step = this.params.step;

@@ -7,8 +7,10 @@ export class FlexibleToonMaterial extends THREE.MeshToonMaterial {
     this.userData.isGrass = params.isGrass;
     this.userData.uTime = params.time ?? 0.0;
     this.userData.uStep = params.step ?? 10.0;
-    this.userData.uNoiseScale = params.noiseScale ?? 0.07;
-    this.userData.uNoiseStrength = params.noiseStrength ?? 0.3;
+
+    // Grass only: blades wrap around uCenter inside a square of uPatchSize
+    this.userData.uCenter = new THREE.Vector2();
+    this.userData.uPatchSize = 1;
 
     this._shader = null;
 
@@ -18,8 +20,8 @@ export class FlexibleToonMaterial extends THREE.MeshToonMaterial {
       shader.uniforms.uTime = { value: this.userData.uTime };
       shader.uniforms.uStep = { value: this.userData.uStep };
       shader.uniforms.IS_GRASS = { value: this.userData.isGrass };
-      shader.uniforms.uNoiseScale = { value: this.userData.uNoiseScale };
-      shader.uniforms.uNoiseStrength = { value: this.userData.uNoiseStrength };
+      shader.uniforms.uCenter = { value: this.userData.uCenter };
+      shader.uniforms.uPatchSize = { value: this.userData.uPatchSize };
       shader.uniforms.uWindStrength = { value: 1.35 };
       shader.uniforms.uWindSpeed = { value: 0.5 };
       shader.uniforms.uWindStep = { value: 6.0 };
@@ -32,9 +34,10 @@ export class FlexibleToonMaterial extends THREE.MeshToonMaterial {
         uniform float uWindStrength;
           uniform float uWindSpeed;
           uniform float uWindStep;
+        uniform vec2 uCenter;
+        uniform float uPatchSize;
 
         varying vec4 vShadowCoord;
-            varying vec3 vWorldPosition;
 
             // Hash
                     float hash(vec3 p) {
@@ -43,13 +46,6 @@ export class FlexibleToonMaterial extends THREE.MeshToonMaterial {
                       return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
                     }
             `,
-      );
-
-      shader.vertexShader = shader.vertexShader.replace(
-        "#include <worldpos_vertex>",
-        `#include <worldpos_vertex>
-         vWorldPosition = worldPosition.xyz;
-        `,
       );
 
       if (this.userData.isGrass) {
@@ -63,6 +59,11 @@ export class FlexibleToonMaterial extends THREE.MeshToonMaterial {
 
             // 🌱 Per-instance random offset (stable)
             float instanceSeed = hash(instancePosition);
+
+            // ♾️ Shift the blade by whole patches so it stays around the camera
+            vec2 wrap = floor((uCenter - instancePosition.xz) / uPatchSize + 0.5) * uPatchSize;
+            vec3 wrapOffset = vec3(wrap.x, 0.0, wrap.y);
+            instancePosition += wrapOffset;
 
             // ⏱ Stepped time (toon-style animation)
             float t = floor((uTime * uWindSpeed + instanceSeed * 10.0) * uWindStep) / uWindStep;
@@ -79,104 +80,28 @@ export class FlexibleToonMaterial extends THREE.MeshToonMaterial {
 
             // Apply wind (bend sideways)
             transformed.x += wind * uWindStrength * heightFactor;
-            transformed.z += wind * uWindStrength * 0.5 * heightFactor;                `,
+            transformed.z += wind * uWindStrength * 0.5 * heightFactor;
+
+            // World offset -> blade space (instances are rotated, never scaled)
+            transformed += transpose(mat3(instanceMatrix)) * wrapOffset;
+          `,
         );
         shader.vertexShader = shader.vertexShader.replace(
           "#include <shadowmap_vertex>",
           `#include <shadowmap_vertex>
-          vec4 worldOrigin = modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+          vec4 worldOrigin = modelMatrix * vec4(instancePosition, 1.0);
         vShadowCoord = directionalShadowMatrix[0] * worldOrigin;
 `,
         );
       }
 
-      // shader.fragmentShader = shader.fragmentShader.replace(
-      //   "#include <common>",
-      //   `#include <common>
-
-      //     uniform float uTime;
-      //     uniform float uStep;
-      //     uniform bool IS_GRASS;
-      //     uniform float uNoiseScale;
-      //     uniform float uNoiseStrength;
-
-      //     varying vec4 vShadowCoord;
-      //     varying vec3 vWorldPosition;
-
-      //     // Simple hash
-      //     float hash(vec3 p) {
-      //       p = fract(p * 0.3183099 + vec3(0.1,0.1,0.1));
-      //       p *= 17.0;
-      //       return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
-      //     }
-
-      //     // Value noise
-      //     float noise(vec3 x) {
-      //       vec3 i = floor(x);
-      //       vec3 f = fract(x);
-      //       f = f * f * (3.0 - 2.0 * f);
-
-      //       return mix(
-      //         mix(
-      //           mix(hash(i + vec3(0,0,0)), hash(i + vec3(1,0,0)), f.x),
-      //           mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x),
-      //           f.y
-      //         ),
-      //         mix(
-      //           mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x),
-      //           mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x),
-      //           f.y
-      //         ),
-      //         f.z
-      //       );
-      //     }`,
-      // );
-
       shader.fragmentShader = shader.fragmentShader.replace(
         "#include <common>",
         `#include <common>
 
-        uniform float uTime;
         uniform float uStep;
-        uniform float uNoiseScale;
-        uniform float uNoiseStrength;
 
-        varying vec3 vWorldPosition;
         varying vec4 vShadowCoord;
-
-        // Hash
-        float hash(vec3 p) {
-          p = fract(p * 0.3183099 + vec3(0.1));
-          p *= 17.0;
-          return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
-        }
-
-        // Smooth value noise (2D slice at z = 0)
-        float valueNoise(vec2 p) {
-          vec2 i = floor(p);
-          vec2 f = fract(p);
-          f = f * f * (3.0 - 2.0 * f);
-
-          return mix(
-            mix(hash(vec3(i, 0.0)), hash(vec3(i + vec2(1,0), 0.0)), f.x),
-            mix(hash(vec3(i + vec2(0,1), 0.0)), hash(vec3(i + vec2(1,1), 0.0)), f.x),
-            f.y
-          );
-        }
-
-        // ☁️ Cloud FBM
-        float fbm(vec2 p) {
-          float value = 0.0;
-          float amplitude = 0.5;
-
-          for (int i = 0; i < 5; i++) {
-            value += amplitude * valueNoise(p);
-            p *= 2.0;
-            amplitude *= 0.5;
-          }
-
-          return value;
-        }
         `,
       );
 
@@ -430,19 +355,6 @@ export class FlexibleToonMaterial extends THREE.MeshToonMaterial {
           )
         );
 
-        // 🌱 World-space noise
-        vec3 wPosition = vWorldPosition;
-        wPosition.x += uTime;
-
-        // ☁️ Cloud noise in world space (XZ plane)
-          float cloud = fbm(wPosition.xz * uNoiseScale);
-
-          // Center + strength
-            cloud = (cloud - 0.5) * uNoiseStrength;
-
-            directIntensity += cloud;
-
-
         directIntensity = clamp(directIntensity, 0.0, 1.0);
         directIntensity = floor(directIntensity * uStep) / uStep;
 
@@ -471,26 +383,15 @@ export class FlexibleToonMaterial extends THREE.MeshToonMaterial {
     };
   }
 
-  set noiseScale(value) {
-    this.userData.uNoiseScale = value;
+  setPatch(size) {
+    this.userData.uPatchSize = size;
     if (this._shader) {
-      this._shader.uniforms.uNoiseScale.value = value;
+      this._shader.uniforms.uPatchSize.value = size;
     }
   }
 
-  get noiseScale() {
-    return this.userData.uNoiseScale;
-  }
-
-  set noiseStrength(value) {
-    this.userData.uNoiseStrength = value;
-    if (this._shader) {
-      this._shader.uniforms.uNoiseStrength.value = value;
-    }
-  }
-
-  get noiseStrength() {
-    return this.userData.uNoiseStrength;
+  setCenter(position) {
+    this.userData.uCenter.set(position.x, position.z);
   }
 
   set step(value) {

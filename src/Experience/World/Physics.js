@@ -66,6 +66,13 @@ export default class Physics extends EventEmitter {
     this.meshMap.set(mesh, this.rigidBody);
   }
 
+  // Infinite flat ground at y = 0
+  addGround() {
+    const body = this.world.createRigidBody(this.rapier.RigidBodyDesc.fixed());
+    const shape = new this.rapier.HalfSpace({ x: 0, y: 1, z: 0 });
+    this.world.createCollider(new this.rapier.ColliderDesc(shape), body);
+  }
+
   // mesh.geometry.boundingBox is initially null until you run the computeBoundingBox() function.
   // The getSize function is a bit unusual: it requires a vector as an argument and then returns the updated vector.
   // It would be more convenient if it directly returned the result, but it needs a Vector input.

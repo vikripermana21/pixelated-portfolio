@@ -14,6 +14,7 @@ export default class Environment {
     this.experience = new Experience();
     this.debug = this.experience.debug;
     this.scene = this.experience.scene;
+    this.camera = this.experience.camera;
     this.time = this.experience.time;
 
     this.setTweaks();
@@ -99,27 +100,45 @@ export default class Environment {
 
   setDirectionalLight() {
     this.directionalLight = new THREE.DirectionalLight();
-    this.directionalLight.position.x = 100;
-    this.directionalLight.position.y = 100;
-    this.directionalLight.position.z = -100;
-    this.directionalLight.lookAt(new THREE.Vector3());
+    this.lightOffset = new THREE.Vector3(100, 100, -100);
+    this.directionalLight.position.copy(this.lightOffset);
     this.directionalLight.castShadow = true;
-    this.directionalLight.shadow.mapSize.width = 4096;
-    this.directionalLight.shadow.mapSize.height = 4096;
-    this.directionalLight.shadow.camera.left = -300;
-    this.directionalLight.shadow.camera.right = 300;
-    this.directionalLight.shadow.camera.top = 300;
-    this.directionalLight.shadow.camera.bottom = -300;
+    this.directionalLight.shadow.mapSize.width = 2048;
+    this.directionalLight.shadow.mapSize.height = 2048;
+    // Cover only the visible ground: the light follows the camera
+    const radius = this.camera.groundRadius;
+    this.directionalLight.shadow.camera.left = -radius;
+    this.directionalLight.shadow.camera.right = radius;
+    this.directionalLight.shadow.camera.top = radius;
+    this.directionalLight.shadow.camera.bottom = -radius;
     this.directionalLight.shadow.camera.near = -1;
     this.directionalLight.shadow.camera.far = 1000;
     this.directionalLight.shadow.bias = -0.0005;
     this.directionalLight.shadow.normalBias = 0.02;
 
-    this.scene.add(this.directionalLight);
+    this.scene.add(this.directionalLight, this.directionalLight.target);
+
+    // Shadow map axes in world space, used to move it in whole texels
+    this.shadowTexel = (radius * 2) / this.directionalLight.shadow.mapSize.width;
+    const forward = this.lightOffset.clone().normalize();
+    this.shadowRight = new THREE.Vector3(0, 1, 0).cross(forward).normalize();
+    this.shadowUp = forward.clone().cross(this.shadowRight);
     // this.directionalLightHelper = new THREE.DirectionalLightHelper(
     //   this.directionalLight,
     // );
     // this.scene.add(this.directionalLightHelper);
+  }
+
+  // Follow the camera, snapped to shadow texels so the edges don't shimmer
+  followFocus() {
+    const target = this.directionalLight.target.position;
+    target.copy(this.camera.focus);
+    for (const axis of [this.shadowRight, this.shadowUp]) {
+      const along = this.camera.focus.dot(axis);
+      const snapped = Math.round(along / this.shadowTexel) * this.shadowTexel;
+      target.addScaledVector(axis, snapped - along);
+    }
+    this.directionalLight.position.copy(target).add(this.lightOffset);
   }
 
   setPointLight() {
@@ -146,7 +165,7 @@ export default class Environment {
     this.directionalLight.intensity = this.params.directionalLightIntensity;
     // this.pointLight.intensity = this.params.pointLightIntensity;
     // this.pointLight.decay = this.params.pointLightDecay;
-    this.directionalLight.lookAt(new THREE.Vector3());
+    this.followFocus();
     // this.pointLight.position.y = 10 + Math.sin(this.time.elapsed * 0.001);
     // this.pointLight.rotation.x = Math.sin(this.time.elapsed * 0.001);
     // this.pointLight.rotation.z = Math.cos(this.time.elapsed * 0.001);

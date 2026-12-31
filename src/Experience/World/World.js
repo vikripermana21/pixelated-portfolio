@@ -35,6 +35,8 @@ export default class World {
 
   update() {
     this.physics.update();
+    // Moves the camera, so it goes before everything that follows it
+    if (this.character) this.character.update();
     if (this.environment) this.environment.update();
     if (this.floor) this.floor.update();
     if (this.grass) this.grass.update();
@@ -42,6 +44,5 @@ export default class World {
     if (this.grass3) this.grass3.update();
     if (this.grace) this.grace.update();
     if (this.grace2) this.grace2.update();
-    if (this.character) this.character.update();
   }
 }

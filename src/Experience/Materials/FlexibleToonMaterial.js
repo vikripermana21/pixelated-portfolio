@@ -105,7 +105,7 @@ export class FlexibleToonMaterial extends THREE.MeshToonMaterial {
             // and blades sway in waves while leaning with the gust. Between -1 and 1.
             float downwind = dot(instancePosition.xz, vec2(0.95, -0.32));
             float crosswind = dot(instancePosition.xz, vec2(0.32, 0.95));
-            float gust = 0.5 + 0.5 * sin(downwind * 0.06 + crosswind * 0.05 - t * 0.7);
+            float gust = 0.5 + 0.5 * sin(downwind * 0.08 - crosswind * 0.03 - t * 0.9);
             float sway = sin(downwind * 0.18 - t * 2.0 + instanceSeed * 0.8);
             float wind = gust * 0.45 + sway * (0.2 + 0.35 * gust);
 

@@ -6,6 +6,7 @@ import Renderer from "./Renderer";
 import sources from "./sources";
 import Banner from "./UI/Banner";
 import GraceButton from "./UI/GraceButton";
+import Panel from "./UI/Panel";
 import Preloader from "./UI/Preloader";
 import InputController from "./UI/InputController";
 import Debug from "./Utils/Debug";
@@ -53,6 +54,7 @@ export default class Experience {
     this.composer = new Composer();
     this.banner = new Banner();
     this.graceButton = new GraceButton();
+    this.panel = new Panel();
     this.world = new World();
 
     this.sizes.on("resize", () => {

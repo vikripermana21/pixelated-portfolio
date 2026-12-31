@@ -10,6 +10,8 @@ import Grace from "./Grace";
 import Fireflies from "./Fireflies";
 import Physics from "./Physics";
 import Character from "./Character";
+import { about, projects } from "../../content";
+import { inputStore } from "../Utils/Store";
 
 export default class World {
   constructor() {
@@ -38,8 +40,16 @@ export default class World {
     this.grass3 = new Grass3();
     this.pillars = new Pillars();
     this.environment = new Environment();
-    this.grace = new Grace({ position: [0, 0, 0], title: "About me" });
-    this.fireflies = new Fireflies({ position: [-70, 0, -70] }); // at the ruins
+    const { panel } = this.experience;
+    this.grace = new Grace({
+      position: [0, 0, 0],
+      title: about.title,
+      onOpen: () => panel.open(about.title, [about]),
+    });
+    this.fireflies = new Fireflies({
+      position: [-70, 0, -70], // at the ruins
+      onOpen: () => panel.open("Projects", projects),
+    });
     this.groundSize = this.camera.groundSize;
     this.isBuilt = true;
   }
@@ -75,10 +85,18 @@ export default class World {
     if (this.grass) this.grass.update();
     if (this.grass2) this.grass2.update();
     if (this.grass3) this.grass3.update();
-    if (this.grace) {
-      this.grace.update();
-      this.experience.graceButton.toggle(this.grace.trigger.isAvailable);
+    if (this.grace) this.grace.update();
+    if (this.fireflies) {
+      this.fireflies.update();
+      this.updateButton();
     }
-    if (this.fireflies) this.fireflies.update();
+  }
+
+  updateButton() {
+    let label = null;
+    if (this.grace.trigger.isAvailable) label = "Touch Grace";
+    if (this.fireflies.trigger.isAvailable) label = "View projects";
+    if (inputStore.getState().isPanelOpen) label = null;
+    this.experience.graceButton.show(label);
   }
 }

@@ -51,3 +51,14 @@ test("can be touched only within reach and while nothing is pressed", () => {
   trigger.update(false, 20);
   assert.equal(trigger.isAvailable, false);
 });
+
+test("knows whether the player is still near, even during a press", () => {
+  const trigger = new GraceTrigger(12);
+  assert.equal(trigger.isNear, false);
+
+  trigger.update(true, 5); // kneeling
+  assert.equal(trigger.isNear, true);
+
+  trigger.update(true, 12.1); // walked away before the panel opened
+  assert.equal(trigger.isNear, false);
+});

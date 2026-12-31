@@ -2,7 +2,7 @@ import * as THREE from "three";
 import gsap from "gsap";
 import Experience from "../Experience";
 import FootstepBank from "../Utils/FootstepBank";
-import GraceTrigger from "../Utils/GraceTrigger";
+import GraceTrigger, { KNEEL_DELAY } from "../Utils/GraceTrigger";
 import { inputStore } from "../Utils/Store";
 import Flame from "./Grace/Flame";
 import Petals, { PETALS_LIFE } from "./Grace/Petals";
@@ -10,11 +10,12 @@ import Rings from "./Grace/Rings";
 import Streaks from "./Grace/Streaks";
 
 const REACH = 14; // as far as the clearing around it
-const KNEEL_DELAY = 2; // seconds until the hand reaches the Grace
+const BANNER_TIME = 5; // seconds until the title has faded
 
 export default class Grace {
-  constructor({ position, title }) {
+  constructor({ position, title, onOpen }) {
     this.title = title;
+    this.onOpen = onOpen;
     this.params = {
       color: "#ffb84d",
       restingLight: 45,
@@ -141,7 +142,15 @@ export default class Grace {
       distance,
     );
     if (event) {
-      gsap.delayedCall(KNEEL_DELAY, () => this.play(event === "discover"));
+      const isFirst = event === "discover";
+      gsap.delayedCall(KNEEL_DELAY, () => this.play(isFirst));
+      this.opening?.kill();
+      this.opening = gsap.delayedCall(
+        KNEEL_DELAY + (isFirst ? BANNER_TIME : 0),
+        () => {
+          if (this.trigger.isNear) this.onOpen();
+        },
+      );
     }
 
     this.pointLight.intensity = state.light;

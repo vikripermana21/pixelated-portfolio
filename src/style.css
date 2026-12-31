@@ -37,6 +37,8 @@ body {
 
 p {
     opacity: 0;
+    padding: 0 24px;
+    text-align: center;
     margin-top: 100px !important;
     font-weight: 500;
     font-family: "Courier New", Courier, monospace;

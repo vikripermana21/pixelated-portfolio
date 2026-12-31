@@ -15,10 +15,14 @@ export default class World {
     this.experience = new Experience();
     this.scene = this.experience.scene;
     this.resources = this.experience.resources;
+    this.preloader = this.experience.preloader;
     this.physics = new Physics();
     this.isBuilt = false;
 
-    this.start();
+    this.start().catch((error) => {
+      console.error(error);
+      this.preloader.fail();
+    });
   }
 
   async start() {

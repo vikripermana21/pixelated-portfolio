@@ -24,6 +24,18 @@ export default class Preloader {
     if (this.progress.isDone) this.waitForClick();
   }
 
+  fail() {
+    if (this.progress.hasFailed) return;
+
+    this.progress.fail();
+    this.text.textContent = "Something didn't load. Click to try again";
+    this.text.setAttribute("role", "alert");
+    gsap.to(this.text, { opacity: 1, duration: 0.5 });
+    window.addEventListener("click", () => window.location.reload(), {
+      once: true,
+    });
+  }
+
   updateBar() {
     this.bar.style.transform = `scaleX(${this.progress.ratio})`;
   }

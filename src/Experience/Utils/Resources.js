@@ -25,6 +25,10 @@ export default class Resources {
       (itemUrl, itemsLoaded, itemsTotal) => {
         this.preloader.setFiles(itemsLoaded, itemsTotal);
       },
+      (itemUrl) => {
+        console.error(`Could not load ${itemUrl}`);
+        this.preloader.fail();
+      },
     );
     this.loaders = {};
     this.loaders.gltfLoader = new GLTFLoader(this.loadingManager);

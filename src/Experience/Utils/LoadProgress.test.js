@@ -47,3 +47,12 @@ test("finishing the same step twice counts once", () => {
   assert.equal(progress.ratio, once);
   assert.equal(progress.isDone, false);
 });
+
+test("a failure is final, even if everything else finishes", () => {
+  const progress = create();
+  assert.equal(progress.hasFailed, false);
+  progress.fail();
+  for (const step of ["files", "physics", "world"]) progress.finish(step);
+  assert.equal(progress.hasFailed, true);
+  assert.equal(progress.isDone, false);
+});

@@ -6,10 +6,11 @@ export default class LoadProgress {
     this.loaded = 0;
     this.total = 0;
     this.ratio = 0;
+    this.hasFailed = false;
   }
 
   get isDone() {
-    return this.pending.size === 0;
+    return this.pending.size === 0 && !this.hasFailed;
   }
 
   setFiles(loaded, total) {
@@ -21,6 +22,10 @@ export default class LoadProgress {
   finish(step) {
     this.pending.delete(step);
     this.refresh();
+  }
+
+  fail() {
+    this.hasFailed = true;
   }
 
   refresh() {

@@ -15,6 +15,7 @@ export default class World {
     this.experience = new Experience();
     this.scene = this.experience.scene;
     this.resources = this.experience.resources;
+    this.camera = this.experience.camera;
     this.preloader = this.experience.preloader;
     this.physics = new Physics();
     this.isBuilt = false;
@@ -39,7 +40,29 @@ export default class World {
     this.grace = new Grace({ position: [0, 0, 0], title: "About me" });
     // On top of the stone platform
     this.grace2 = new Grace({ position: [-70, 5.2, -70], title: "Projects" });
+    this.groundSize = this.camera.groundSize;
     this.isBuilt = true;
+  }
+
+  resize() {
+    if (!this.isBuilt) return;
+    this.environment.setShadowView();
+
+    // Wait until the window stops changing: planting the grass takes a moment
+    clearTimeout(this.groundTimer);
+    this.groundTimer = setTimeout(() => this.growGround(), 150);
+  }
+
+  // The ground is only as big as the view was. Smaller views still fit.
+  growGround() {
+    if (this.camera.groundSize <= this.groundSize) return;
+
+    this.groundSize = this.camera.groundSize;
+    this.grassTrail.resize();
+    this.floor.resize();
+    this.grass.resize();
+    this.grass2.resize();
+    this.grass3.resize();
   }
 
   update() {

@@ -64,6 +64,8 @@ export default class Experience {
   resize() {
     this.camera.resize();
     this.renderer.resize();
+    this.composer.resize();
+    this.world.resize();
   }
 
   update() {

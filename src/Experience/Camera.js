@@ -26,20 +26,24 @@ export default class Camera {
   }
 
   setInstance() {
-    this.instance = new OrthographicCamera(
-      this.sizes.width / -25,
-      this.sizes.width / 25,
-      this.sizes.height / 25,
-      this.sizes.height / -25,
-      -20,
-      1000,
-    );
+    this.instance = new OrthographicCamera();
+    this.instance.near = -20;
+    this.instance.far = 1000;
+    this.setFrame();
     this.instance.position.x = 50;
     this.instance.position.y = 50;
     this.instance.position.z = 50;
     this.instance.lookAt(0, 0, 0);
     this.instance.layers.enableAll();
     this.scene.add(this.instance);
+  }
+
+  setFrame() {
+    this.instance.left = this.sizes.width / -25;
+    this.instance.right = this.sizes.width / 25;
+    this.instance.top = this.sizes.height / 25;
+    this.instance.bottom = this.sizes.height / -25;
+    this.instance.updateProjectionMatrix();
   }
 
   // How much ground is visible, so the world only has to exist around the focus
@@ -73,8 +77,8 @@ export default class Camera {
   }
 
   resize() {
-    this.instance.aspect = this.sizes.width / this.sizes.height;
-    this.instance.updateProjectionMatrix();
+    this.setFrame();
+    this.setGroundView();
   }
 
   updateCamera(character) {

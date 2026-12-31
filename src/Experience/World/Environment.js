@@ -115,11 +115,7 @@ export default class Environment {
     this.directionalLight.shadow.mapSize.width = 2048;
     this.directionalLight.shadow.mapSize.height = 2048;
     // Cover only the visible ground: the light follows the camera
-    const radius = this.camera.groundRadius;
-    this.directionalLight.shadow.camera.left = -radius;
-    this.directionalLight.shadow.camera.right = radius;
-    this.directionalLight.shadow.camera.top = radius;
-    this.directionalLight.shadow.camera.bottom = -radius;
+    this.setShadowView();
     this.directionalLight.shadow.camera.near = -1;
     this.directionalLight.shadow.camera.far = 1000;
     // No bias: it detaches shadows from the feet, and nothing here both casts and
@@ -130,7 +126,6 @@ export default class Environment {
     this.scene.add(this.directionalLight, this.directionalLight.target);
 
     // Shadow map axes in world space, used to move it in whole texels
-    this.shadowTexel = (radius * 2) / this.directionalLight.shadow.mapSize.width;
     const forward = this.lightOffset.clone().normalize();
     this.shadowRight = new THREE.Vector3(0, 1, 0).cross(forward).normalize();
     this.shadowUp = forward.clone().cross(this.shadowRight);
@@ -138,6 +133,17 @@ export default class Environment {
     //   this.directionalLight,
     // );
     // this.scene.add(this.directionalLightHelper);
+  }
+
+  setShadowView() {
+    const { shadow } = this.directionalLight;
+    const radius = this.camera.groundRadius;
+    shadow.camera.left = -radius;
+    shadow.camera.right = radius;
+    shadow.camera.top = radius;
+    shadow.camera.bottom = -radius;
+    shadow.camera.updateProjectionMatrix();
+    this.shadowTexel = (radius * 2) / shadow.mapSize.width;
   }
 
   // Follow the camera, snapped to shadow texels so the edges don't shimmer

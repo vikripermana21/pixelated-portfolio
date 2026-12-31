@@ -12,8 +12,6 @@ export default class Grass {
     this.scene = this.experience.scene;
     this.time = this.experience.time;
     this.camera = this.experience.camera;
-    this.patchSize = this.camera.groundSize;
-    this.count = Math.round(this.density * this.patchSize ** 2);
     this.debug = this.experience.debug;
     this.resources = this.experience.resources;
 
@@ -49,6 +47,13 @@ export default class Grass {
     //   depthWrite: true,
     // });
 
+    this.plant();
+  }
+
+  // Blades spread over the visible ground
+  plant() {
+    this.patchSize = this.camera.groundSize;
+    this.count = Math.round(this.density * this.patchSize ** 2);
     this.instance = new THREE.InstancedMesh(this.geo, this.mat, this.count);
     this.instance.layers.set(1);
     this.instance.receiveShadow = true;
@@ -75,6 +80,12 @@ export default class Grass {
       this.instance.setMatrixAt(i, this.dummy.matrix);
     }
     this.scene.add(this.instance);
+  }
+
+  resize() {
+    this.scene.remove(this.instance);
+    this.instance.dispose();
+    this.plant();
   }
 
   update() {

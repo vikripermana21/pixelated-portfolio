@@ -11,6 +11,10 @@ export default class GrassTrail {
     this.time = this.experience.time;
     this.camera = this.experience.camera;
 
+    this.setMap();
+  }
+
+  setMap() {
     this.map = new TrailMap(this.camera.groundSize);
     this.texture = new THREE.DataTexture(
       this.map.data,
@@ -22,6 +26,11 @@ export default class GrassTrail {
     this.texture.minFilter = THREE.LinearFilter;
     this.texture.magFilter = THREE.LinearFilter;
     this.texture.needsUpdate = true;
+  }
+
+  resize() {
+    this.texture.dispose();
+    this.setMap();
   }
 
   update() {

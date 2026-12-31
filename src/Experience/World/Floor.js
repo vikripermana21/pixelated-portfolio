@@ -61,8 +61,7 @@ export default class Floor {
 
   setInstance() {
     // Only as big as the view: the floor follows the camera
-    const size = this.camera.groundSize;
-    this.geo = new THREE.BoxGeometry(size, size, 2);
+    this.geo = this.createGeometry();
     this.mat = new FlexibleToonMaterial({
       color: new THREE.Color(this.params.color),
       isGrass: false,
@@ -71,8 +70,7 @@ export default class Floor {
       stoneColor: this.params.stoneColor,
       step: this.params.step,
     });
-    this.mat.setPatch(size);
-    this.mat.setTrail(this.world.grassTrail.texture);
+    this.setGround();
     this.instance = new THREE.Mesh(this.geo, this.mat);
     this.instance.position.y = -1;
     this.instance.rotation.x = -Math.PI / 2;
@@ -80,6 +78,23 @@ export default class Floor {
     this.scene.add(this.instance);
 
     this.world.physics.addGround();
+  }
+
+  createGeometry() {
+    const size = this.camera.groundSize;
+    return new THREE.BoxGeometry(size, size, 2);
+  }
+
+  setGround() {
+    this.mat.setPatch(this.camera.groundSize);
+    this.mat.setTrail(this.world.grassTrail.texture);
+  }
+
+  resize() {
+    this.geo.dispose();
+    this.geo = this.createGeometry();
+    this.instance.geometry = this.geo;
+    this.setGround();
   }
 
   update() {

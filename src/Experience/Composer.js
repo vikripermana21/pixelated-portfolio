@@ -115,6 +115,19 @@ export default class Composer {
     this.instance.addPass(this.outputPass);
   }
 
+  resize() {
+    const { width, height } = this.sizes;
+    const pixelRatio = this.renderer.instance.getPixelRatio();
+
+    this.instance.setPixelRatio(pixelRatio);
+    this.instance.setSize(width, height);
+    this.bloomComposer.setPixelRatio(pixelRatio / 2);
+    this.bloomComposer.setSize(width, height);
+    this.renderer.instance.getDrawingBufferSize(
+      this.mixPass.uniforms.uResolution.value,
+    );
+  }
+
   // One shockwave from a world position, while the scene darkens for a moment
   playRipple(position) {
     const { uRippleProgress, uDim } = this.mixPass.uniforms;

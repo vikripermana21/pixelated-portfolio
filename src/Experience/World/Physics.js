@@ -1,22 +1,20 @@
 import Experience from "../Experience";
 import * as THREE from "three";
-import EventEmitter from "../Utils/EventEmitter";
 
-export default class Physics extends EventEmitter {
+export default class Physics {
   constructor() {
-    super();
     this.experience = new Experience();
     this.scene = this.experience.scene;
 
     this.meshMap = new Map();
 
-    import("@dimforge/rapier3d").then((RAPIER) => {
+    this.ready = import("@dimforge/rapier3d").then((RAPIER) => {
       const gravity = { x: 0, y: -9.81, z: 0 };
       this.world = new RAPIER.World(gravity);
       this.rapier = RAPIER;
 
       this.rapierLoaded = true;
-      this.trigger("ready");
+      this.experience.preloader.finish("physics");
     });
   }
 

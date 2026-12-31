@@ -1,17 +1,10 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import EventEmitter from "./EventEmitter.js";
 import { DRACOLoader } from "three/examples/jsm/Addons.js";
-import gsap from "gsap";
 
-export default class Resources extends EventEmitter {
-  constructor(sources) {
-    super();
-
-    this.loadingWrapper = document.querySelector(".loading-wrapper");
-    this.clickTitle = document.querySelector(".loading-wrapper>p");
-    this.loadingBar = document.querySelector(".loading-bar");
-
+export default class Resources {
+  constructor(sources, preloader) {
+    this.preloader = preloader;
     this.sources = sources;
 
     this.items = {};
@@ -19,50 +12,18 @@ export default class Resources extends EventEmitter {
     this.loaded = 0;
 
     this.setLoaders();
-    this.startLoading();
-
-    window.addEventListener("click", () => {
-      // The game is playable while the screen fades: let presses through
-      this.loadingWrapper.style.pointerEvents = "none";
-      gsap.to(this.loadingWrapper, { opacity: 0, duration: 3, ease: "sine" });
-      setTimeout(() => {
-        this.loadingWrapper.remove();
-      }, 3000);
+    // A promise, so it doesn't matter whether anyone listens before it happens
+    this.ready = new Promise((resolve) => {
+      this.resolveReady = resolve;
     });
+    this.startLoading();
   }
 
   setLoaders() {
     this.loadingManager = new THREE.LoadingManager(
-      // ...
-      () => {
-        gsap.from(this.loadingWrapper, {
-          opacity: 1,
-        });
-
-        gsap.fromTo(
-          this.clickTitle,
-          {
-            opacity: 0,
-          },
-          {
-            opacity: 1,
-            duration: 1,
-            yoyo: true,
-            repeat: Infinity,
-            ease: "sine.inOut",
-            delay: 2,
-          },
-        );
-      },
-
-      // Progress
+      undefined,
       (itemUrl, itemsLoaded, itemsTotal) => {
-        const progressRatio = itemsLoaded / itemsTotal;
-        gsap.to(this.loadingBar, {
-          scaleX: 1,
-          duration: 2,
-          ease: "sine",
-        });
+        this.preloader.setFiles(itemsLoaded, itemsTotal);
       },
     );
     this.loaders = {};
@@ -106,7 +67,8 @@ export default class Resources extends EventEmitter {
     this.loaded++;
 
     if (this.loaded === this.toLoad) {
-      this.trigger("ready");
+      this.preloader.finish("files");
+      this.resolveReady();
     }
   }
 }

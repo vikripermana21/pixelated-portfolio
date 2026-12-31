@@ -6,6 +6,7 @@ import Renderer from "./Renderer";
 import sources from "./sources";
 import Banner from "./UI/Banner";
 import GraceButton from "./UI/GraceButton";
+import Preloader from "./UI/Preloader";
 import InputController from "./UI/InputController";
 import Debug from "./Utils/Debug";
 import Resources from "./Utils/Resources";
@@ -42,7 +43,8 @@ export default class Experience {
     this.sizes = new Sizes();
     this.time = new Time();
     this.scene = new THREE.Scene();
-    this.resources = new Resources(sources);
+    this.preloader = new Preloader();
+    this.resources = new Resources(sources, this.preloader);
     this.camera = new Camera();
     this.renderer = new Renderer();
     this.composer = new Composer();
@@ -69,6 +71,8 @@ export default class Experience {
     this.camera.update();
     this.world.update();
     this.composer.update();
+    // The first frame is slow, so it is part of loading
+    if (this.world.isBuilt) this.preloader.finish("world");
     this.stats?.end();
   }
 }

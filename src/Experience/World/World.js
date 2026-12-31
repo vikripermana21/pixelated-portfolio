@@ -16,23 +16,26 @@ export default class World {
     this.scene = this.experience.scene;
     this.resources = this.experience.resources;
     this.physics = new Physics();
+    this.isBuilt = false;
 
-    this.physics.on("ready", () => {
-      // Wait for resources
-      this.resources.on("ready", () => {
-        this.grassTrail = new GrassTrail(); // used by the floor and the grass
-        this.floor = new Floor();
-        this.character = new Character();
-        this.grass = new Grass();
-        this.grass2 = new Grass2();
-        this.grass3 = new Grass3();
-        this.pillars = new Pillars();
-        this.environment = new Environment();
-        this.grace = new Grace({ position: [0, 0, 0], title: "About me" });
-        // On top of the stone platform
-        this.grace2 = new Grace({ position: [-70, 5.2, -70], title: "Projects" });
-      });
-    });
+    this.start();
+  }
+
+  async start() {
+    await Promise.all([this.physics.ready, this.resources.ready]);
+
+    this.grassTrail = new GrassTrail(); // used by the floor and the grass
+    this.floor = new Floor();
+    this.character = new Character();
+    this.grass = new Grass();
+    this.grass2 = new Grass2();
+    this.grass3 = new Grass3();
+    this.pillars = new Pillars();
+    this.environment = new Environment();
+    this.grace = new Grace({ position: [0, 0, 0], title: "About me" });
+    // On top of the stone platform
+    this.grace2 = new Grace({ position: [-70, 5.2, -70], title: "Projects" });
+    this.isBuilt = true;
   }
 
   update() {

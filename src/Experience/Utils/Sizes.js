@@ -15,6 +15,7 @@ export default class Sizes extends EventEmitter {
     window.addEventListener("resize", () => {
       this.width = window.innerWidth;
       this.height = window.innerHeight;
+      this.resolution.set(this.width, this.height);
       this.pixelRatio = Math.min(window.devicePixelRatio, 2);
 
       this.trigger("resize");

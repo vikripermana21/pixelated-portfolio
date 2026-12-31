@@ -5,7 +5,9 @@ import Grass from "./Grass";
 import Pillars from "./Pillars";
 import Grass2 from "./Grass2";
 import Grass3 from "./Grass3";
+import GrassTrail from "./GrassTrail";
 import Grace from "./Grace";
+import Fireflies from "./Fireflies";
 import Physics from "./Physics";
 import Character from "./Character";
 
@@ -14,34 +16,69 @@ export default class World {
     this.experience = new Experience();
     this.scene = this.experience.scene;
     this.resources = this.experience.resources;
+    this.camera = this.experience.camera;
+    this.preloader = this.experience.preloader;
     this.physics = new Physics();
+    this.isBuilt = false;
 
-    this.physics.on("ready", () => {
-      // Wait for resources
-      this.resources.on("ready", () => {
-        this.floor = new Floor();
-        this.character = new Character();
-        this.grass = new Grass();
-        this.grass2 = new Grass2();
-        this.grass3 = new Grass3();
-        this.pillars = new Pillars();
-        this.environment = new Environment();
-        this.grace = new Grace();
-        this.grace2 = new Grace();
-        this.grace2.instance.position.setScalar(-70);
-      });
+    this.start().catch((error) => {
+      console.error(error);
+      this.preloader.fail();
     });
+  }
+
+  async start() {
+    await Promise.all([this.physics.ready, this.resources.ready]);
+
+    this.grassTrail = new GrassTrail(); // used by the floor and the grass
+    this.floor = new Floor();
+    this.character = new Character();
+    this.grass = new Grass();
+    this.grass2 = new Grass2();
+    this.grass3 = new Grass3();
+    this.pillars = new Pillars();
+    this.environment = new Environment();
+    this.grace = new Grace({ position: [0, 0, 0], title: "About me" });
+    this.fireflies = new Fireflies({ position: [-70, 0, -70] }); // at the ruins
+    this.groundSize = this.camera.groundSize;
+    this.isBuilt = true;
+  }
+
+  resize() {
+    if (!this.isBuilt) return;
+    this.environment.setShadowView();
+
+    // Wait until the window stops changing: planting the grass takes a moment
+    clearTimeout(this.groundTimer);
+    this.groundTimer = setTimeout(() => this.growGround(), 150);
+  }
+
+  // The ground is only as big as the view was. Smaller views still fit.
+  growGround() {
+    if (this.camera.groundSize <= this.groundSize) return;
+
+    this.groundSize = this.camera.groundSize;
+    this.grassTrail.resize();
+    this.floor.resize();
+    this.grass.resize();
+    this.grass2.resize();
+    this.grass3.resize();
   }
 
   update() {
     this.physics.update();
+    // Moves the camera, so it goes before everything that follows it
+    if (this.character) this.character.update();
+    if (this.grassTrail && this.character) this.grassTrail.update();
     if (this.environment) this.environment.update();
     if (this.floor) this.floor.update();
     if (this.grass) this.grass.update();
     if (this.grass2) this.grass2.update();
     if (this.grass3) this.grass3.update();
-    if (this.grace) this.grace.update();
-    if (this.grace2) this.grace2.update();
-    if (this.character) this.character.update();
+    if (this.grace) {
+      this.grace.update();
+      this.experience.graceButton.toggle(this.grace.trigger.isAvailable);
+    }
+    if (this.fireflies) this.fireflies.update();
   }
 }

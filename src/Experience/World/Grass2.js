@@ -6,9 +6,9 @@ import { label } from "three/tsl";
 export default class Grass2 {
   constructor() {
     this.params = {
-      color: "#c2c8a9",
+      color: "#a9a37c",
     };
-    this.count = 200;
+    this.density = 200 / 200 ** 2; // blades per square unit
     this.experience = new Experience();
     this.scene = this.experience.scene;
     this.time = this.experience.time;
@@ -62,17 +62,27 @@ export default class Grass2 {
     //   depthWrite: true,
     // });
 
+    this.plant();
+  }
+
+  // Blades spread over the visible ground
+  plant() {
+    this.patchSize = this.camera.groundSize;
+    this.count = Math.round(this.density * this.patchSize ** 2);
     this.instance = new THREE.InstancedMesh(this.geo, this.mat, this.count);
     this.instance.layers.set(1);
     this.instance.receiveShadow = true;
+    this.instance.frustumCulled = false; // blades are moved in the shader
+    this.mat.setPatch(this.patchSize);
+    this.mat.setTrail(this.experience.world.grassTrail.texture);
 
     this.dummy = new THREE.Object3D();
     this.matrix = new THREE.Matrix4();
 
     for (let i = 0; i < this.count; i++) {
-      this.dummy.position.x = (0.5 - Math.random()) * 200;
+      this.dummy.position.x = (0.5 - Math.random()) * this.patchSize;
       this.dummy.position.y = 1.5 / 2;
-      this.dummy.position.z = (0.5 - Math.random()) * 200;
+      this.dummy.position.z = (0.5 - Math.random()) * this.patchSize;
 
       this.dummy.lookAt(new THREE.Vector3(300, 0, 300));
       this.dummy.updateMatrix();
@@ -81,8 +91,14 @@ export default class Grass2 {
     this.scene.add(this.instance);
   }
 
+  resize() {
+    this.scene.remove(this.instance);
+    this.instance.dispose();
+    this.plant();
+  }
+
   update() {
     this.mat.time = this.time.elapsed * 0.001;
-    this.instance.instanceMatrix.needsUpdate = true;
+    this.mat.setCenter(this.camera.focus);
   }
 }

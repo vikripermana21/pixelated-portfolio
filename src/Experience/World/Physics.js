@@ -1,22 +1,20 @@
 import Experience from "../Experience";
 import * as THREE from "three";
-import EventEmitter from "../Utils/EventEmitter";
 
-export default class Physics extends EventEmitter {
+export default class Physics {
   constructor() {
-    super();
     this.experience = new Experience();
     this.scene = this.experience.scene;
 
     this.meshMap = new Map();
 
-    import("@dimforge/rapier3d").then((RAPIER) => {
+    this.ready = import("@dimforge/rapier3d").then((RAPIER) => {
       const gravity = { x: 0, y: -9.81, z: 0 };
       this.world = new RAPIER.World(gravity);
       this.rapier = RAPIER;
 
       this.rapierLoaded = true;
-      this.trigger("ready");
+      this.experience.preloader.finish("physics");
     });
   }
 
@@ -64,6 +62,13 @@ export default class Physics extends EventEmitter {
     this.rigidBody.setRotation(worldRotation);
 
     this.meshMap.set(mesh, this.rigidBody);
+  }
+
+  // Infinite flat ground at y = 0
+  addGround() {
+    const body = this.world.createRigidBody(this.rapier.RigidBodyDesc.fixed());
+    const shape = new this.rapier.HalfSpace({ x: 0, y: 1, z: 0 });
+    this.world.createCollider(new this.rapier.ColliderDesc(shape), body);
   }
 
   // mesh.geometry.boundingBox is initially null until you run the computeBoundingBox() function.

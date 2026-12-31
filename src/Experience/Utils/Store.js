@@ -6,6 +6,7 @@ export const inputStore = createStore(() => ({
   left: false,
   right: false,
   run: false,
+  stick: { x: 0, y: 0 }, // joystick, screen direction with length 0 to 1
   touchGrace: false,
   isClicking: false,
   mouse: {},

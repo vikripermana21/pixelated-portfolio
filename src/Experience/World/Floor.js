@@ -6,10 +6,10 @@ import { label } from "three/tsl";
 export default class Floor {
   constructor() {
     this.params = {
-      color: "#5c9237",
+      color: "#56704a",
       step: 10.0,
-      noiseStrength: 0.35,
-      noiseScale: 0.05,
+      dirtColor: "#8a735c",
+      stoneColor: "#94806b",
     };
     this.experience = new Experience();
     this.world = this.experience.world;
@@ -17,6 +17,7 @@ export default class Floor {
     this.resources = this.experience.resources;
     this.debug = this.experience.debug;
     this.scene = this.experience.scene;
+    this.camera = this.experience.camera;
     this.grassUniforms =
       this.experience?.world?.grass?.instance?.material?.uniforms?.uColor;
 
@@ -40,55 +41,68 @@ export default class Floor {
           );
         });
 
+      for (const [key, uniform, label] of [
+        ["dirtColor", "uDirtColor", "Road Dirt Color"],
+        ["stoneColor", "uStoneColor", "Road Stone Color"],
+      ]) {
+        this.tweaks.addBinding(this.params, key, { label }).on("change", (ev) => {
+          this.mat.userData[uniform].set(ev.value);
+        });
+      }
+
       this.tweaks.addBinding(this.params, "step", {
         label: "Step Lighting",
         min: 1,
         max: 10,
         step: 1,
       });
-
-      this.tweaks.addBinding(this.params, "noiseScale", {
-        label: "Noise Scale",
-        min: 0,
-        max: 1,
-        step: 0.01,
-      });
-
-      this.tweaks.addBinding(this.params, "noiseStrength", {
-        label: "Noise Strength",
-        min: 0,
-        max: 1,
-        step: 0.01,
-      });
     }
   }
 
   setInstance() {
-    this.geo = new THREE.BoxGeometry(300, 300, 2);
+    // Only as big as the view: the floor follows the camera
+    this.geo = this.createGeometry();
     this.mat = new FlexibleToonMaterial({
       color: new THREE.Color(this.params.color),
       isGrass: false,
+      isGround: true,
+      dirtColor: this.params.dirtColor,
+      stoneColor: this.params.stoneColor,
       step: this.params.step,
     });
+    this.setGround();
     this.instance = new THREE.Mesh(this.geo, this.mat);
     this.instance.position.y = -1;
     this.instance.rotation.x = -Math.PI / 2;
     this.instance.receiveShadow = true;
     this.scene.add(this.instance);
 
-    this.world.physics.add(this.instance, "fixed", "cuboid");
+    this.world.physics.addGround();
+  }
+
+  createGeometry() {
+    const size = this.camera.groundSize;
+    return new THREE.BoxGeometry(size, size, 2);
+  }
+
+  setGround() {
+    this.mat.setPatch(this.camera.groundSize);
+    this.mat.setTrail(this.world.grassTrail.texture);
+  }
+
+  resize() {
+    this.geo.dispose();
+    this.geo = this.createGeometry();
+    this.instance.geometry = this.geo;
+    this.setGround();
   }
 
   update() {
+    this.instance.position.x = this.camera.focus.x;
+    this.instance.position.z = this.camera.focus.z;
     this.mat.step = this.params.step;
-    this.mat.noiseScale = this.params.noiseScale;
-    this.mat.noiseStrength = this.params.noiseStrength;
-    this.mat.time = this.time.elapsed * 0.001;
     if (this.world) {
       this.world.grass.instance.material.step = this.params.step;
-      this.world.grass.instance.material.noiseScale = this.params.noiseScale;
-      this.world.grass.instance.material.noiseStrength =
-        this.params.noiseStrength;
       this.world.pillars.model.traverse((child) => {
         if (child instanceof THREE.Mesh) {
           child.material.step = this.params.step;

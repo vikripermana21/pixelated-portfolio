@@ -22,6 +22,8 @@ export default class Resources extends EventEmitter {
     this.startLoading();
 
     window.addEventListener("click", () => {
+      // The game is playable while the screen fades: let presses through
+      this.loadingWrapper.style.pointerEvents = "none";
       gsap.to(this.loadingWrapper, { opacity: 0, duration: 3, ease: "sine" });
       setTimeout(() => {
         this.loadingWrapper.remove();

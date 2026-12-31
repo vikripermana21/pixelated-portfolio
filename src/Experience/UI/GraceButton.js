@@ -1,13 +1,18 @@
 import { inputStore } from "../Utils/Store";
 
-// Does what the E key does, for touch screens. Shown while a Grace is in reach.
+// Shown while a Grace is in reach. Does what the E key does, and tells keyboard
+// players about that key.
 export default class GraceButton {
   constructor() {
     this.isVisible = false;
     this.element = document.createElement("button");
     this.element.type = "button";
     this.element.className = "grace-button";
-    this.element.textContent = "Touch Grace";
+
+    const key = document.createElement("kbd");
+    key.className = "grace-button__key";
+    key.textContent = "E";
+    this.element.append(key, "Touch Grace");
 
     // The joystick listens on the page and would start under the finger
     for (const type of ["pointerdown", "touchstart", "mousedown"]) {

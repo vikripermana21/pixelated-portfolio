@@ -27,15 +27,16 @@ export default class Experience {
 
     this.outlineObject = [];
 
-    this.stats = new Stats();
-    this.stats.showPanel(0); // 0: fps, 1: ms, 2: mb, 3+: custom
-    document.body.appendChild(this.stats.dom);
-
     this.canvas = _canvas;
     this.bloomLayer = new THREE.Layers();
     this.bloomLayer.set(2);
 
     this.debug = new Debug();
+    if (this.debug.active) {
+      this.stats = new Stats();
+      this.stats.showPanel(0); // 0: fps, 1: ms, 2: mb, 3+: custom
+      document.body.appendChild(this.stats.dom);
+    }
     this.inputController = new InputController();
     this.joystickController = new JoystickController();
     this.sizes = new Sizes();
@@ -64,10 +65,10 @@ export default class Experience {
   }
 
   update() {
-    this.stats.begin();
+    this.stats?.begin();
     this.camera.update();
     this.world.update();
     this.composer.update();
-    this.stats.end();
+    this.stats?.end();
   }
 }

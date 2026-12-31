@@ -83,9 +83,12 @@ p {
 }
 
 .grace-button {
-    display: none;
+    display: flex;
+    align-items: center;
+    gap: 12px;
     position: fixed;
-    right: max(24px, env(safe-area-inset-right));
+    left: 50%;
+    translate: -50% 0;
     bottom: max(40px, env(safe-area-inset-bottom));
     z-index: 60;
     min-height: 56px;
@@ -113,9 +116,21 @@ p {
 .grace-button:active {
     background: rgb(90 50 10 / 0.9);
 }
-/* Keyboard players press E instead */
-@media (any-pointer: coarse) {
+.grace-button__key {
+    min-width: 28px;
+    border: 1px solid currentColor;
+    border-radius: 5px;
+    font: inherit;
+    line-height: 26px;
+}
+/* Phones and tablets: within reach of the thumb, and no E key to mention */
+@media (pointer: coarse) {
     .grace-button {
-        display: block;
+        left: auto;
+        right: max(24px, env(safe-area-inset-right));
+        translate: none;
+    }
+    .grace-button__key {
+        display: none;
     }
 }

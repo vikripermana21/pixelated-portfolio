@@ -17,6 +17,8 @@ import nipplejs from "nipplejs";
 import { inputStore } from "./Utils/Store";
 import JoystickController from "./UI/JoystickController";
 
+const FIRST_FRAMES = 5;
+
 let instance;
 export default class Experience {
   constructor(_canvas) {
@@ -26,6 +28,7 @@ export default class Experience {
     }
     instance = this;
 
+    this.framesShown = 0;
     this.outlineObject = [];
 
     this.canvas = _canvas;
@@ -73,8 +76,10 @@ export default class Experience {
     this.camera.update();
     this.world.update();
     this.composer.update();
-    // The first frame is slow, so it is part of loading
-    if (this.world.isBuilt) this.preloader.finish("world");
+    // The first frames are slow, so they are part of loading
+    if (this.world.isBuilt && ++this.framesShown === FIRST_FRAMES) {
+      this.preloader.finish("world");
+    }
     this.stats?.end();
   }
 }

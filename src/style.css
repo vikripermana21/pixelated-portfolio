@@ -28,6 +28,9 @@ body {
     width: 100vw;
     height: 100vh;
     background: #000;
+    /* Not fully opaque: browsers skip showing a covered canvas, and the first
+       picture would then freeze the game for about a second after the click */
+    opacity: 0.99;
     display: flex;
     justify-content: center;
     align-items: center;

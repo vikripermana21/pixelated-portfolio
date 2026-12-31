@@ -71,6 +71,8 @@ export default class Floor {
       stoneColor: this.params.stoneColor,
       step: this.params.step,
     });
+    this.mat.setPatch(size);
+    this.mat.setTrail(this.world.grassTrail.texture);
     this.instance = new THREE.Mesh(this.geo, this.mat);
     this.instance.position.y = -1;
     this.instance.rotation.x = -Math.PI / 2;

@@ -64,6 +64,7 @@ export default class Grass3 {
     this.instance.receiveShadow = true;
     this.instance.frustumCulled = false; // blades are moved in the shader
     this.mat.setPatch(this.patchSize);
+    this.mat.setTrail(this.experience.world.grassTrail.texture);
 
     this.dummy = new THREE.Object3D();
     this.matrix = new THREE.Matrix4();

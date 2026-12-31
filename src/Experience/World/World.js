@@ -5,6 +5,7 @@ import Grass from "./Grass";
 import Pillars from "./Pillars";
 import Grass2 from "./Grass2";
 import Grass3 from "./Grass3";
+import GrassTrail from "./GrassTrail";
 import Grace from "./Grace";
 import Physics from "./Physics";
 import Character from "./Character";
@@ -19,6 +20,7 @@ export default class World {
     this.physics.on("ready", () => {
       // Wait for resources
       this.resources.on("ready", () => {
+        this.grassTrail = new GrassTrail(); // used by the floor and the grass
         this.floor = new Floor();
         this.character = new Character();
         this.grass = new Grass();
@@ -37,6 +39,7 @@ export default class World {
     this.physics.update();
     // Moves the camera, so it goes before everything that follows it
     if (this.character) this.character.update();
+    if (this.grassTrail && this.character) this.grassTrail.update();
     if (this.environment) this.environment.update();
     if (this.floor) this.floor.update();
     if (this.grass) this.grass.update();

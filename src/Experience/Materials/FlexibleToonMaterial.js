@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import road from "../Shaders/Road/road.glsl";
 
+const PRESSED_TONE = "0.68"; // brightness of grass that was walked on
+
 export class FlexibleToonMaterial extends THREE.MeshToonMaterial {
   constructor(params = {}) {
     super(params);
@@ -15,6 +17,7 @@ export class FlexibleToonMaterial extends THREE.MeshToonMaterial {
     // Grass only: blades wrap around uCenter inside a square of uPatchSize
     this.userData.uCenter = new THREE.Vector2();
     this.userData.uPatchSize = 1;
+    this.userData.uTrail = null; // where the grass is pressed, see TrailMap
 
     this._shader = null;
 
@@ -28,6 +31,7 @@ export class FlexibleToonMaterial extends THREE.MeshToonMaterial {
       shader.uniforms.uStoneColor = { value: this.userData.uStoneColor };
       shader.uniforms.uCenter = { value: this.userData.uCenter };
       shader.uniforms.uPatchSize = { value: this.userData.uPatchSize };
+      shader.uniforms.uTrail = { value: this.userData.uTrail };
       shader.uniforms.uWindStrength = { value: 1.35 };
       shader.uniforms.uWindSpeed = { value: 0.5 };
       shader.uniforms.uWindStep = { value: 6.0 };
@@ -60,8 +64,17 @@ export class FlexibleToonMaterial extends THREE.MeshToonMaterial {
         shader.vertexShader = shader.vertexShader.replace(
           "void main() {",
           `${road}
+          uniform sampler2D uTrail;
+          flat varying float vPressed;
           void main() {`,
         );
+        shader.fragmentShader = shader.fragmentShader
+          .replace("void main() {", "flat varying float vPressed;\nvoid main() {")
+          .replace(
+            "#include <opaque_fragment>",
+            `outgoingLight *= mix(1.0, ${PRESSED_TONE}, vPressed);
+            #include <opaque_fragment>`,
+          );
         shader.vertexShader = shader.vertexShader.replace(
           "#include <begin_vertex>",
           `
@@ -95,8 +108,15 @@ export class FlexibleToonMaterial extends THREE.MeshToonMaterial {
             transformed.x += wind * uWindStrength * heightFactor;
             transformed.z += wind * uWindStrength * 0.5 * heightFactor;
 
+            // 👣 Pressed by the character: lean away from the path and down
+            vec3 trail = texture2D(uTrail, instancePosition.xz / uPatchSize).rgb;
+            vec2 push = (trail.rg * 255.0 - 128.0) / 127.0;
+            vec3 lean = vec3(push.x * 1.3, -1.25 * trail.b, push.y * 1.3) * heightFactor;
+            // Each blade gets up at its own moment
+            vPressed = step(0.2 + instanceSeed * 0.45, trail.b);
+
             // World offset -> blade space (instances are rotated, never scaled)
-            transformed += transpose(mat3(instanceMatrix)) * wrapOffset;
+            transformed += transpose(mat3(instanceMatrix)) * (wrapOffset + lean);
 
             // 🛤 No blades on the road: collapse them to nothing, with a ragged edge
             if (roadDistance(instancePosition.xz) < instanceSeed * 1.6 - 0.4) {
@@ -446,6 +466,8 @@ export class FlexibleToonMaterial extends THREE.MeshToonMaterial {
         `varying vec2 vGround;
         uniform vec3 uDirtColor;
         uniform vec3 uStoneColor;
+        uniform sampler2D uTrail;
+        uniform float uPatchSize;
         ${road}
         void main() {`,
       )
@@ -459,6 +481,7 @@ export class FlexibleToonMaterial extends THREE.MeshToonMaterial {
       .replace(
         "#include <opaque_fragment>",
         `if (road < 0.0) outgoingLight *= roadSurface(vGround, road, uStoneColor / uDirtColor);
+        else if (texture2D(uTrail, vGround / uPatchSize).b > 0.4) outgoingLight *= ${PRESSED_TONE};
         #include <opaque_fragment>`,
       );
   }
@@ -467,6 +490,13 @@ export class FlexibleToonMaterial extends THREE.MeshToonMaterial {
     this.userData.uPatchSize = size;
     if (this._shader) {
       this._shader.uniforms.uPatchSize.value = size;
+    }
+  }
+
+  setTrail(texture) {
+    this.userData.uTrail = texture;
+    if (this._shader) {
+      this._shader.uniforms.uTrail.value = texture;
     }
   }
 

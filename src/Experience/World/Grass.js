@@ -54,6 +54,7 @@ export default class Grass {
     this.instance.receiveShadow = true;
     this.instance.frustumCulled = false; // blades are moved in the shader
     this.mat.setPatch(this.patchSize);
+    this.mat.setTrail(this.experience.world.grassTrail.texture);
     this.instance.getWorldPosition(new THREE.Vector3());
 
     this.mat.userData.shader?.uniforms.objectCenter.value.copy(

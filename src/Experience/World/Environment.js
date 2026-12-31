@@ -5,8 +5,11 @@ import * as THREE from "three";
 export default class Environment {
   constructor() {
     this.params = {
+      // Dusk: dim blue sky and cool moonlight, so the Graces stand out
+      ambientLightColor: "#6377a8",
       ambientLightIntensity: 1.0,
-      directionalLightIntensity: 4.0,
+      directionalLightColor: "#a6bcf2",
+      directionalLightIntensity: 7.0,
       pointLightIntensity: 0,
       pointLightColor: "#f8f3c7",
       pointLightDecay: 1,
@@ -54,10 +57,16 @@ export default class Environment {
         {
           label: "intensity",
           min: 0,
-          max: 10,
+          max: 20,
           step: 0.1,
         },
       );
+      this.ambientTweaks.addBinding(this.params, "ambientLightColor", {
+        label: "color",
+      });
+      this.directionalTweaks.addBinding(this.params, "directionalLightColor", {
+        label: "color",
+      });
       this.pointTweaks.addBinding(this.params, "pointLightIntensity", {
         label: "intensity",
         min: 0,
@@ -161,7 +170,9 @@ export default class Environment {
   }
 
   update() {
+    this.ambientLight.color.set(this.params.ambientLightColor);
     this.ambientLight.intensity = this.params.ambientLightIntensity;
+    this.directionalLight.color.set(this.params.directionalLightColor);
     this.directionalLight.intensity = this.params.directionalLightIntensity;
     // this.pointLight.intensity = this.params.pointLightIntensity;
     // this.pointLight.decay = this.params.pointLightDecay;

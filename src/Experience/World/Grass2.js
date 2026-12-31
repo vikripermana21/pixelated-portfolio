@@ -6,7 +6,7 @@ import { label } from "three/tsl";
 export default class Grass2 {
   constructor() {
     this.params = {
-      color: "#c2c8a9",
+      color: "#a9a37c",
     };
     this.density = 200 / 200 ** 2; // blades per square unit
     this.experience = new Experience();

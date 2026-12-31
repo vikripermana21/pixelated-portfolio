@@ -1,130 +1,153 @@
-import Experience from "../Experience";
 import * as THREE from "three";
-import { FlexibleToonMaterial } from "../Materials/FlexibleToonMaterial";
-import vertexShader from "../Shaders/Grace/grace.vert";
-import fragmentShader from "../Shaders/Grace/grace.frag";
 import gsap from "gsap";
-import { inputStore } from "../Utils/Store";
+import Experience from "../Experience";
 import FootstepBank from "../Utils/FootstepBank";
+import GraceTrigger from "../Utils/GraceTrigger";
+import { inputStore } from "../Utils/Store";
+import Flame from "./Grace/Flame";
+import Petals, { PETALS_LIFE } from "./Grace/Petals";
+import Rings from "./Grace/Rings";
+import Streaks from "./Grace/Streaks";
+
+const REACH = 14; // the platform keeps the player almost 12 units away
+const KNEEL_DELAY = 2; // seconds until the hand reaches the Grace
 
 export default class Grace {
-  constructor() {
+  constructor({ position, title }) {
+    this.title = title;
     this.params = {
-      uColor: "#ffce3c",
+      color: "#ffb84d",
+      restingLight: 45,
+      discoveredLight: 80,
+      touchedLight: 220,
     };
     this.experience = new Experience();
     this.scene = this.experience.scene;
     this.resources = this.experience.resources;
     this.world = this.experience.world;
+    this.composer = this.experience.composer;
+    this.banner = this.experience.banner;
     this.time = this.experience.time;
     this.camera = this.experience.camera;
     this.debug = this.experience.debug;
-    this.sizes = this.experience.sizes;
-    this.area = new THREE.Box3();
 
+    this.trigger = new GraceTrigger(REACH);
+    // Animated by gsap, copied to the shaders every frame
+    this.state = {
+      light: this.params.restingLight,
+      power: 1,
+      burst: 0,
+      streaks: 0,
+      petals: 0,
+    };
+
+    this.setAudio();
+    this.setInstance(position);
+    this.setTweaks();
+  }
+
+  setAudio() {
     this.listener = new THREE.AudioListener();
     this.camera.instance.add(this.listener);
     this.audio = new FootstepBank(this.listener, [
       this.resources.items.graceSound,
     ]);
-
-    inputStore.subscribe((state) => {
-      this.touched = state.touchGrace;
-    });
-
-    this.setInstance();
-    this.setTweaks();
   }
 
-  touch() {
-    setTimeout(() => {
-      if (!this.plane) {
-        this.audio.play(this.instance);
-        this.setLight();
-      }
-    }, 2000);
-  }
-
-  setInstance() {
+  setInstance(position) {
     this.instance = new THREE.Group();
-    this.geo = new THREE.BoxGeometry(0.5, 1, 0.5);
-    this.mat = new FlexibleToonMaterial({
-      color: new THREE.Color(this.params.uColor),
-    });
-    this.mesh = new THREE.Mesh(this.geo, this.mat);
-    this.mesh.position.y = 2;
-    this.mesh.layers.set(2);
-    this.instance.add(this.mesh);
+    this.instance.position.set(...position);
 
+    // One color object shared by every part
+    this.color = new THREE.Color(this.params.color);
+    this.flame = new Flame(this.color);
+    this.rings = new Rings(this.color);
+    this.streaks = new Streaks(this.color);
+    this.petals = new Petals(this.color);
+
+    // Created up front: adding a light later recompiles every material
+    this.pointLight = new THREE.PointLight(this.color, this.state.light, 42, 1);
+    this.pointLight.position.y = 7;
+
+    this.instance.add(
+      this.flame.instance,
+      this.rings.instance,
+      this.streaks.instance,
+      this.petals.instance,
+      this.pointLight,
+    );
     this.scene.add(this.instance);
   }
 
-  setLight() {
-    this.plane = new THREE.Mesh(
-      new THREE.PlaneGeometry(50, 50),
-      new THREE.ShaderMaterial({
-        uniforms: {
-          uTime: { value: 0 },
-          uColor: { value: new THREE.Color(this.params.uColor) },
-        },
-        vertexShader,
-        fragmentShader,
-        transparent: true,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      }),
-    );
-    this.plane.layers.set(2);
-    this.instance.add(this.plane);
+  setTweaks() {
+    if (!this.debug.active) return;
 
-    this.pointLight = new THREE.PointLight(
-      new THREE.Color(this.params.uColor),
-      0,
-    );
-    this.pointLight.decay = 1;
-    this.pointLight.distance = 40;
-    this.instance.add(this.pointLight);
-
-    gsap.to(this.pointLight, {
-      intensity: 100,
-      ease: "sine.inOut",
-      duration: 3,
+    this.tweaks = this.debug.ui.addFolder({
+      title: `Grace: ${this.title}`,
+      expanded: false,
     });
-
-    gsap.to(this.plane.material.uniforms.uTime, {
-      value: 10,
-      duration: 10,
-      ease: "power.inOut",
+    this.tweaks.addBinding(this.params, "color").on("change", (ev) => {
+      this.color.set(ev.value);
+      this.pointLight.color.set(ev.value);
+    });
+    this.tweaks
+      .addBinding(this.params, "restingLight", { min: 0, max: 300 })
+      .on("change", (ev) => {
+        this.state.light = ev.value;
+      });
+    this.tweaks.addButton({ title: "Play" }).on("click", () => {
+      this.play(true);
     });
   }
 
-  setTweaks() {
-    if (this.debug.active) {
-      this.tweaks = this.debug.ui.addFolder({ title: "Grace" });
-      this.tweaks.addBinding(this.params, "uColor").on("change", (ev) => {
-        this.mesh.material.color = new THREE.Color(ev.value);
-        this.pointLight.color = new THREE.Color(ev.value);
-        this.plane.material.uniforms.uColor.value = new THREE.Color(ev.value);
-      });
-    }
+  play(withBanner) {
+    const { state, params } = this;
+
+    this.audio.play(this.instance);
+    this.composer.playRipple(this.instance.position);
+    if (withBanner) this.banner.show(this.title);
+
+    this.timeline?.kill();
+    this.timeline = gsap
+      .timeline()
+      .set(state, { burst: 0, streaks: 0, petals: 0 })
+      .to(state, { light: params.touchedLight, power: 3, duration: 0.25 }, 0)
+      .to(
+        state,
+        {
+          light: params.discoveredLight,
+          power: 1.4,
+          duration: 4,
+          ease: "power2.out",
+        },
+        0.4,
+      )
+      .to(state, { burst: 1, duration: 3.5, ease: "power2.out" }, 0)
+      .to(state, { streaks: 1, duration: 4, ease: "sine.out" }, 0.1)
+      .to(state, { petals: PETALS_LIFE, duration: PETALS_LIFE, ease: "none" }, 0);
   }
 
   update() {
-    this.instance.position.y = Math.sin(this.time.elapsed * 0.001);
-    if (this.plane) {
-      this.plane.position.copy(this.mesh.position);
-      this.plane.lookAt(this.camera.instance.position);
-      this.pointLight.position.y = 15 + Math.sin(this.time.elapsed * 0.001) * 2;
-    }
-    this.area.setFromObject(this.instance);
+    const { state } = this;
+    const time = this.time.elapsed * 0.001;
+    const player = this.world.character.instance.position;
+    const distance = Math.hypot(
+      player.x - this.instance.position.x,
+      player.z - this.instance.position.z,
+    );
 
-    if (
-      this.area.intersectsBox(
-        this.experience.world.character.area.expandByScalar(10),
-      ) &&
-      this.touched
-    ) {
-      this.touch();
+    const event = this.trigger.update(
+      inputStore.getState().touchGrace,
+      distance,
+    );
+    if (event) {
+      gsap.delayedCall(KNEEL_DELAY, () => this.play(event === "discover"));
     }
+
+    this.pointLight.intensity = state.light;
+    this.flame.update(time, state.power, this.camera.instance);
+    this.rings.update(time, state.power, state.burst);
+    this.streaks.update(state.streaks);
+    this.petals.update(state.petals);
   }
 }

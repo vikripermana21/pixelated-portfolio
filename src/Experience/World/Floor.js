@@ -6,7 +6,7 @@ import { label } from "three/tsl";
 export default class Floor {
   constructor() {
     this.params = {
-      color: "#5c9237",
+      color: "#56704a",
       step: 10.0,
     };
     this.experience = new Experience();

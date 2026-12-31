@@ -4,6 +4,7 @@ import Camera from "./Camera";
 import Composer from "./Composer";
 import Renderer from "./Renderer";
 import sources from "./sources";
+import Banner from "./UI/Banner";
 import InputController from "./UI/InputController";
 import Debug from "./Utils/Debug";
 import Resources from "./Utils/Resources";
@@ -43,6 +44,7 @@ export default class Experience {
     this.camera = new Camera();
     this.renderer = new Renderer();
     this.composer = new Composer();
+    this.banner = new Banner();
     this.world = new World();
 
     this.sizes.on("resize", () => {

@@ -26,9 +26,9 @@ export default class World {
         this.grass3 = new Grass3();
         this.pillars = new Pillars();
         this.environment = new Environment();
-        this.grace = new Grace();
-        this.grace2 = new Grace();
-        this.grace2.instance.position.setScalar(-70);
+        this.grace = new Grace({ position: [0, 0, 0], title: "About me" });
+        // On top of the stone platform
+        this.grace2 = new Grace({ position: [-70, 5.2, -70], title: "Projects" });
       });
     });
   }

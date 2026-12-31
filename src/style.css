@@ -53,3 +53,31 @@ p {
 .tp-dfwv {
     z-index: 1000;
 }
+
+.grace-banner {
+    position: fixed;
+    inset: 62vh 0 auto; /* below the character, so the Grace stays visible */
+    height: clamp(90px, 18vh, 170px);
+    z-index: 50;
+    display: grid;
+    place-items: center;
+    visibility: hidden;
+    pointer-events: none;
+    background: linear-gradient(transparent, rgb(0 0 0 / 0.8) 30% 70%, transparent);
+    font-family: "Cormorant Garamond", "Palatino Linotype", Palatino, "Times New Roman", serif;
+    font-size: clamp(28px, 6.5vw, 84px);
+    letter-spacing: 0.04em;
+    text-align: center;
+    text-transform: uppercase;
+}
+.grace-banner > span {
+    grid-area: 1 / 1;
+}
+.grace-banner__title {
+    color: #f0a040;
+    text-shadow: 0 0 18px rgb(255 150 40 / 0.35);
+}
+.grace-banner__ghost {
+    color: #b8702a;
+    white-space: nowrap;
+}

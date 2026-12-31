@@ -10,13 +10,16 @@ import PixelationPass from "./Postprocessing/Pixelation";
 import vertexShader from "./Shaders/Mix/mix.vert";
 import fragmentShader from "./Shaders/Mix/mix.frag";
 import * as THREE from "three";
+import gsap from "gsap";
 
 export default class Composer {
   constructor() {
     this.params = {
-      bloomStrength: 0.1,
-      bloomRadius: 0.1,
+      bloomStrength: 0.4,
+      bloomRadius: 0.4,
       bloomThreshold: 0.1,
+      vignette: 0.6,
+      pixelSize: 3,
     };
     this.experience = new Experience();
     this.renderer = this.experience.renderer;
@@ -73,6 +76,17 @@ export default class Composer {
         uniforms: {
           baseTexture: { value: null },
           bloomTexture: { value: this.bloomComposer.renderTarget2.texture },
+          uResolution: {
+            value: this.renderer.instance.getDrawingBufferSize(
+              new THREE.Vector2(),
+            ),
+          },
+          uPixelSize: { value: this.params.pixelSize },
+          uVignette: { value: this.params.vignette },
+          uDim: { value: 0 },
+          uRippleCenter: { value: new THREE.Vector2(0.5, 0.5) },
+          uRippleProgress: { value: 0 },
+          uRippleStrength: { value: 0.045 },
         },
         vertexShader,
         fragmentShader,
@@ -86,7 +100,7 @@ export default class Composer {
 
     // Pixelated Pass (renders the scene itself, so no RenderPass is needed before it)
     this.pixelatedPass = new PixelationPass(
-      3,
+      this.params.pixelSize,
       this.scene,
       this.camera.instance,
     );
@@ -99,6 +113,36 @@ export default class Composer {
     // Output Pass
     this.outputPass = new OutputPass();
     this.instance.addPass(this.outputPass);
+  }
+
+  // One shockwave from a world position, while the scene darkens for a moment
+  playRipple(position) {
+    const { uRippleProgress, uDim } = this.mixPass.uniforms;
+    this.rippleOrigin = position;
+
+    this.rippleTimeline?.kill();
+    this.rippleTimeline = gsap
+      .timeline()
+      .to(uDim, { value: 0.3, duration: 1 }, 0.8)
+      .to(uDim, { value: 0, duration: 2 }, 3.6);
+
+    const { matches } = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (matches) return;
+    this.rippleTimeline.fromTo(
+      uRippleProgress,
+      { value: 0 },
+      { value: 1, duration: 1.2, ease: "power1.out" },
+      0,
+    );
+  }
+
+  updateRipple() {
+    if (!this.rippleOrigin) return;
+    const screen = this.rippleOrigin.clone().project(this.camera.instance);
+    this.mixPass.uniforms.uRippleCenter.value.set(
+      screen.x * 0.5 + 0.5,
+      screen.y * 0.5 + 0.5,
+    );
   }
 
   setTweaks() {
@@ -119,6 +163,7 @@ export default class Composer {
         max: 100,
         step: 0.1,
       });
+      this.tweaks.addBinding(this.params, "vignette", { min: 0, max: 1 });
     }
   }
 
@@ -126,6 +171,8 @@ export default class Composer {
     this.bloomPass.strength = this.params.bloomStrength;
     this.bloomPass.threshold = this.params.bloomThreshold;
     this.bloomPass.radius = this.params.bloomRadius;
+    this.mixPass.uniforms.uVignette.value = this.params.vignette;
+    this.updateRipple();
     this.scene.traverse((child) => {
       this.nonBloomed(child);
     });

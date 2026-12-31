@@ -5,7 +5,7 @@ import { FlexibleToonMaterial } from "../Materials/FlexibleToonMaterial";
 export default class Grass {
   constructor() {
     this.params = {
-      color: "#5c9237",
+      color: "#56704a",
     };
     this.density = 100000 / 300 ** 2; // blades per square unit
     this.experience = new Experience();

@@ -21,7 +21,7 @@ export default class Renderer {
     this.instance.shadowMap.enabled = true;
     this.instance.shadowMap.autoUpdate = false; // Composer triggers it once per frame
     this.instance.shadowMap.type = THREE.PCFShadowMap;
-    this.instance.setClearColor("#211d20");
+    this.instance.setClearColor("#05080c");
     this.instance.setSize(this.sizes.width, this.sizes.height);
     this.instance.setPixelRatio(this.sizes.pixelRatio);
     this.instance.physicallyCorrectLights = true;

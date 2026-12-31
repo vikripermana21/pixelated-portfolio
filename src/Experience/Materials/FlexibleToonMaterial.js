@@ -1,6 +1,13 @@
 import * as THREE from "three";
 import road from "../Shaders/Road/road.glsl";
 
+// Shared by all the grass, so every blade moves on the same beat
+export const wind = {
+  strength: { value: 1.35 },
+  speed: { value: 1 },
+  poses: { value: 30 }, // per second: lower looks more like stop-motion
+};
+
 const PRESSED_TONE = "0.68"; // brightness of grass that was walked on
 
 export class FlexibleToonMaterial extends THREE.MeshToonMaterial {
@@ -32,9 +39,9 @@ export class FlexibleToonMaterial extends THREE.MeshToonMaterial {
       shader.uniforms.uCenter = { value: this.userData.uCenter };
       shader.uniforms.uPatchSize = { value: this.userData.uPatchSize };
       shader.uniforms.uTrail = { value: this.userData.uTrail };
-      shader.uniforms.uWindStrength = { value: 1.35 };
-      shader.uniforms.uWindSpeed = { value: 0.5 };
-      shader.uniforms.uWindStep = { value: 6.0 };
+      shader.uniforms.uWindStrength = wind.strength;
+      shader.uniforms.uWindSpeed = wind.speed;
+      shader.uniforms.uWindPoses = wind.poses;
 
       shader.vertexShader = shader.vertexShader.replace(
         "#include <common>",
@@ -43,7 +50,7 @@ export class FlexibleToonMaterial extends THREE.MeshToonMaterial {
         uniform float uTime;
         uniform float uWindStrength;
           uniform float uWindSpeed;
-          uniform float uWindStep;
+          uniform float uWindPoses;
         uniform vec2 uCenter;
         uniform float uPatchSize;
 
@@ -92,14 +99,15 @@ export class FlexibleToonMaterial extends THREE.MeshToonMaterial {
             instancePosition += wrapOffset;
 
             // ⏱ Stepped time (toon-style animation)
-            float t = floor((uTime * uWindSpeed + instanceSeed * 10.0) * uWindStep) / uWindStep;
+            float t = floor(uTime * uWindPoses) / uWindPoses * uWindSpeed;
 
-            // 🌬 Wind wave (world-coherent)
-            float wind = sin(
-              instancePosition.x * 0.15 +
-              instancePosition.z * 0.15 +
-              t
-            );
+            // 🌬 Wind blows to the right of the screen: gusts swell and calm down,
+            // and blades sway in waves while leaning with the gust. Between -1 and 1.
+            float downwind = dot(instancePosition.xz, vec2(0.95, -0.32));
+            float crosswind = dot(instancePosition.xz, vec2(0.32, 0.95));
+            float gust = 0.5 + 0.5 * sin(downwind * 0.06 + crosswind * 0.05 - t * 0.7);
+            float sway = sin(downwind * 0.18 - t * 2.0 + instanceSeed * 0.8);
+            float wind = gust * 0.45 + sway * (0.2 + 0.35 * gust);
 
             // Blade stiffness (bottom fixed, top moves)
             float heightFactor = uv.y;

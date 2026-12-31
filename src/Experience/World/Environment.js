@@ -1,6 +1,7 @@
 import gsap from "gsap";
 import Experience from "../Experience";
 import * as THREE from "three";
+import { wind } from "../Materials/FlexibleToonMaterial";
 
 export default class Environment {
   constructor() {
@@ -21,6 +22,7 @@ export default class Environment {
     this.time = this.experience.time;
 
     this.setTweaks();
+    this.setWindTweaks();
     this.setAmbientLight();
     this.setDirectionalLight();
     // this.setPointLight();
@@ -85,6 +87,19 @@ export default class Environment {
         .on("change", (ev) => {
           this.pointLight.color.set(new THREE.Color(ev.value));
         });
+    }
+  }
+
+  setWindTweaks() {
+    if (!this.debug.active) return;
+
+    const tweaks = this.debug.ui.addFolder({ title: "Wind", expanded: false });
+    for (const [name, label, options] of [
+      ["poses", "poses per second", { min: 1, max: 60, step: 1 }],
+      ["speed", "speed", { min: 0, max: 4 }],
+      ["strength", "strength", { min: 0, max: 3 }],
+    ]) {
+      tweaks.addBinding(wind[name], "value", { label, ...options });
     }
   }
 

@@ -8,6 +8,7 @@ import Grass3 from "./Grass3";
 import GrassTrail from "./GrassTrail";
 import Grace from "./Grace";
 import Fireflies from "./Fireflies";
+import Trees from "./Trees";
 import Physics from "./Physics";
 import Character from "./Character";
 import { about, projects } from "../../content";
@@ -46,8 +47,10 @@ export default class World {
       title: about.title,
       onOpen: () => panel.open(about.title, [about]),
     });
+    const ruins = [-70, 0, -70];
+    this.trees = new Trees({ position: ruins });
     this.fireflies = new Fireflies({
-      position: [-70, 0, -70], // at the ruins
+      position: ruins,
       onOpen: () => panel.open("Projects", projects),
     });
     this.groundSize = this.camera.groundSize;
@@ -85,6 +88,7 @@ export default class World {
     if (this.grass) this.grass.update();
     if (this.grass2) this.grass2.update();
     if (this.grass3) this.grass3.update();
+    if (this.trees) this.trees.update();
     if (this.grace) this.grace.update();
     if (this.fireflies) {
       this.fireflies.update();

@@ -7,27 +7,11 @@ import { inputStore } from "../Utils/Store";
 import vertexShader from "../Shaders/Fireflies/fireflies.vert";
 import fragmentShader from "../Shaders/Fireflies/fireflies.frag";
 import { BLOOM_LAYER, createGlowMaterial } from "./Grace/createMaterial";
+import { LEAD_HOMES } from "./ruinsLayout";
 
 const COUNT = 36;
 const SIZE = 0.75; // halo included
-// The first few carry a real light. Seen from the ruins: x, z and height.
-const LEAD_HOMES = [
-  // Next to the stones, so these cast shadows
-  [-12.5, -12.5, 4], // lights up the broken wall
-  [11, -22, 3.2],
-  [26, -4, 3],
-  [-22, 13, 3],
-  // On open grass, where there is nothing to cast one
-  [-3, 30, 3],
-  [-35, -4, 3.2],
-  [26, -37, 3],
-  [-13, -37, 3],
-  [43, -19, 3],
-  [-34, 31, 3],
-  [7, 48, 3],
-  [-52, 15, 3],
-];
-const LEADS = LEAD_HOMES.length;
+const LEADS = LEAD_HOMES.length; // the first few carry a real light
 const SHADOWS = 4; // more would run out of texture units on the character
 const GATHERING = 3; // leads that follow the player, the others stay
 const LIGHT_REACH = 14;

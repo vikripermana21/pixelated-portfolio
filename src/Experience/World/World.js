@@ -24,6 +24,7 @@ export default class World {
     this.preloader = this.experience.preloader;
     this.physics = new Physics();
     this.isBuilt = false;
+    this.isLoading = true; // until the first frames are drawn
 
     this.start().catch((error) => {
       console.error(error);
@@ -57,6 +58,14 @@ export default class World {
     });
     this.groundSize = this.camera.groundSize;
     this.isBuilt = true;
+  }
+
+  // While loading, everything is drawn into the firefly shadows, also what is far
+  // away. Otherwise the game freezes when a shadow shader is needed the first
+  // time. One frame is not enough: three only knows the lights from the second.
+  finishLoading() {
+    this.isLoading = false;
+    this.character.finishLoading();
   }
 
   resize() {

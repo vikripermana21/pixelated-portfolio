@@ -111,6 +111,8 @@ export default class Character {
     this.model.traverse((child) => {
       if (child instanceof THREE.Mesh) {
         child.castShadow = true;
+        // Until finishLoading: drawn into every shadow, see World.finishLoading
+        child.frustumCulled = false;
       }
     });
 
@@ -239,6 +241,12 @@ export default class Character {
       this.animation.play("idle");
       onFinished?.();
     };
+  }
+
+  finishLoading() {
+    this.model.traverse((child) => {
+      if (child.isMesh) child.frustumCulled = true;
+    });
   }
 
   /* -------------------------------------------------------------------------- */

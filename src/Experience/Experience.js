@@ -80,6 +80,7 @@ export default class Experience {
     this.composer.update();
     // The first frames are slow, so they are part of loading
     if (this.world.isBuilt && ++this.framesShown === FIRST_FRAMES) {
+      this.world.finishLoading();
       this.preloader.finish("world");
     }
     this.stats?.end();

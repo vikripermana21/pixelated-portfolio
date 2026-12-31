@@ -49,7 +49,6 @@ export default class Fireflies {
       light.castShadow = i < SHADOWS;
       light.shadow.mapSize.set(512, 512);
       light.shadow.normalBias = 0.12; // stones would shade themselves
-      light.shadow.needsUpdate = true; // drawn once, even when out of view
       this.instance.add(light);
       return light;
     });
@@ -145,7 +144,7 @@ export default class Fireflies {
       const [x, y, z] = offset;
       light.position.set(homeX + x * roam, height + y, homeZ + z * roam);
       light.intensity = this.params.light * glow;
-      light.shadow.autoUpdate = isInView;
+      light.shadow.autoUpdate = isInView || this.world.isLoading;
       this.leadStates[i].set(...light.position, glow);
     });
 

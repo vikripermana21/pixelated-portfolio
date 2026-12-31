@@ -8,7 +8,7 @@ import Grass3 from "./Grass3";
 import GrassTrail from "./GrassTrail";
 import Grace from "./Grace";
 import Fireflies from "./Fireflies";
-import Trees from "./Trees";
+import Wilderness from "./Wilderness";
 import Physics from "./Physics";
 import Character from "./Character";
 import { about, projects } from "../../content";
@@ -48,7 +48,7 @@ export default class World {
       onOpen: () => panel.open(about.title, [about]),
     });
     const ruins = [-70, 0, -70];
-    this.trees = new Trees({ position: ruins });
+    this.wilderness = new Wilderness();
     this.fireflies = new Fireflies({
       position: ruins,
       onOpen: () => panel.open("Projects", projects),
@@ -60,6 +60,7 @@ export default class World {
   resize() {
     if (!this.isBuilt) return;
     this.environment.setShadowView();
+    this.wilderness.resize();
 
     // Wait until the window stops changing: planting the grass takes a moment
     clearTimeout(this.groundTimer);
@@ -88,7 +89,7 @@ export default class World {
     if (this.grass) this.grass.update();
     if (this.grass2) this.grass2.update();
     if (this.grass3) this.grass3.update();
-    if (this.trees) this.trees.update();
+    if (this.wilderness) this.wilderness.update();
     if (this.grace) this.grace.update();
     if (this.fireflies) {
       this.fireflies.update();

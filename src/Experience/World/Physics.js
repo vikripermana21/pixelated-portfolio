@@ -64,6 +64,22 @@ export default class Physics {
     this.meshMap.set(mesh, this.rigidBody);
   }
 
+  // Something round and upright that does not move
+  addPost(x, z, radius, height = 12) {
+    const body = this.world.createRigidBody(
+      this.rapier.RigidBodyDesc.fixed().setTranslation(x, height / 2, z),
+    );
+    this.world.createCollider(
+      this.rapier.ColliderDesc.cylinder(height / 2, radius),
+      body,
+    );
+    return body;
+  }
+
+  remove(body) {
+    this.world.removeRigidBody(body); // with its collider
+  }
+
   // Infinite flat ground at y = 0
   addGround() {
     const body = this.world.createRigidBody(this.rapier.RigidBodyDesc.fixed());

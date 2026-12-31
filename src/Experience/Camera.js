@@ -54,6 +54,8 @@ export default class Camera {
     const halfDepth =
       (this.instance.top * this.cameraOffset.length()) / this.cameraOffset.y;
 
+    this.halfWidth = halfWidth;
+    this.halfDepth = halfDepth;
     // Radius of the visible ground along its longest axis
     this.groundRadius = Math.max(halfWidth, halfDepth) + margin;
     // Side of the world-aligned square covering the view, which is turned 45°

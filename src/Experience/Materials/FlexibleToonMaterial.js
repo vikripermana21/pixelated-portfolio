@@ -17,9 +17,8 @@ export class FlexibleToonMaterial extends THREE.MeshToonMaterial {
     this.userData.isGrass = params.isGrass;
     this.userData.isGround = params.isGround; // paints the road
     this.userData.isStone = params.isStone; // dark on the side away from a light
-    // Leaves: sway, and each tree has its own opacity
+    // Leaves: sway, and when transparent each copy has its own opacity
     this.userData.isFoliage = params.isFoliage;
-    this.userData.opacities = params.opacities ?? [];
     this.userData.uDirtColor = new THREE.Color(params.dirtColor);
     this.userData.uStoneColor = new THREE.Color(params.stoneColor);
     this.userData.uTime = params.time ?? 0.0;
@@ -42,7 +41,6 @@ export class FlexibleToonMaterial extends THREE.MeshToonMaterial {
       shader.uniforms.uStoneColor = { value: this.userData.uStoneColor };
       shader.uniforms.uCenter = { value: this.userData.uCenter };
       shader.uniforms.uPatchSize = { value: this.userData.uPatchSize };
-      shader.uniforms.uOpacities = { value: this.userData.opacities };
       shader.uniforms.uTrail = { value: this.userData.uTrail };
       shader.uniforms.uWindStrength = wind.strength;
       shader.uniforms.uWindSpeed = wind.speed;
@@ -508,24 +506,28 @@ export class FlexibleToonMaterial extends THREE.MeshToonMaterial {
   // Without this, three may reuse the floor's shader for the pillars
   customProgramCacheKey() {
     const { isGrass, isGround, isStone, isFoliage } = this.userData;
-    return `toon-${!!isGrass}-${!!isGround}-${!!isStone}-${!!isFoliage}`;
+    return `toon-${!!isGrass}-${!!isGround}-${!!isStone}-${!!isFoliage}-${this.transparent}`;
   }
 
   addFoliage(shader) {
     shader.vertexShader = shader.vertexShader
       .replace(
         "void main() {",
-        `attribute float aTree;
-        uniform float uOpacities[${this.userData.opacities.length}];
-        flat varying float vOpacity;
-        void main() {
-        vOpacity = uOpacities[int(aTree)];`,
+        this.transparent
+          ? `attribute float aOpacity;
+            flat varying float vOpacity;
+            void main() {
+            vOpacity = aOpacity;`
+          : `flat varying float vOpacity;
+            void main() {
+            vOpacity = 1.0;`,
       )
       .replace(
         "#include <begin_vertex>",
         `#include <begin_vertex>
         float swayTime = floor(uTime * uWindPoses) / uWindPoses * uWindSpeed;
-        float sway = sin(position.x * 0.3 - swayTime * 1.4 + position.y * 0.5);
+        vec2 root = instanceMatrix[3].xz; // so copies do not move in step
+        float sway = sin((position.x + root.x + root.y) * 0.3 - swayTime * 1.4 + position.y * 0.5);
         transformed.xz += vec2(0.95, -0.32) * sway * 0.13 * uWindStrength;`,
       );
     shader.fragmentShader = shader.fragmentShader

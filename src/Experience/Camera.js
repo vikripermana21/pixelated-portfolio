@@ -65,6 +65,7 @@ export default class Camera {
     this.controls.enableRotate = false;
     this.controls.enablePan = false;
     this.controls.minZoom = 1; // zooming out would reveal the edge of the ground
+    this.controls.maxZoom = 6; // closer, the character's textures look soft
   }
 
   setDebug() {

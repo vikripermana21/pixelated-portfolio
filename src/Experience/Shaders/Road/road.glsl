@@ -58,12 +58,7 @@ float roadDistance(vec2 world) {
 // Flat tones for the surface, multiplied with the lit color
 vec3 roadSurface(vec2 world, float road, vec3 stoneTint) {
     float inside = -road;
-    float patches = roadNoise(world * 0.22 + 40.0);
-
-    // Packed dirt
-    vec3 tone = vec3(1.0);
-    if (patches > 0.64) tone = vec3(1.16);
-    if (patches < 0.33) tone = vec3(0.86);
+    vec3 tone = vec3(1.0); // dirt, one flat color
 
     // Cracked stones: find the closest one, and how close we are to its border
     vec2 p = world / STONE_SIZE;
@@ -88,8 +83,9 @@ vec3 roadSurface(vec2 world, float road, vec3 stoneTint) {
 
     // Mostly near the edges, decided per stone so they break up unevenly.
     // A few are scattered in the dirt.
+    float bandWidth = 0.6 + roadNoise(world * 0.22 + 40.0) * 3.2;
     vec2 random = roadHash2(stone + 7.0);
-    bool isStone = inside < 0.6 + patches * 3.2 + random.x * 2.7 || random.x > 0.95;
+    bool isStone = inside < bandWidth + random.x * 2.7 || random.x > 0.95;
     if (isStone) {
         tone = stoneTint * (random.y < 0.35 ? 0.85 : random.y < 0.75 ? 1.0 : 1.14);
         if (second - nearest < 0.1) tone = stoneTint * 0.6;

@@ -24,9 +24,10 @@ export default class Pillars {
     this.model.traverse((child) => {
       if (child instanceof THREE.Mesh) {
         child.castShadow = true;
-        // child.receiveShadow = true;
+        child.receiveShadow = true; // only from the fireflies
         child.material = new FlexibleToonMaterial({
           color: 0x747474,
+          isStone: true,
         });
         this.physics.add(child, "fixed", "trimesh");
       }

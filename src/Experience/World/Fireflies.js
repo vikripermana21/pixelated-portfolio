@@ -2,22 +2,43 @@ import * as THREE from "three";
 import gsap from "gsap";
 import Experience from "../Experience";
 import GraceTrigger, { KNEEL_DELAY } from "../Utils/GraceTrigger";
+import { scatterOnGrass } from "../Utils/scatterOnGrass";
 import { inputStore } from "../Utils/Store";
 import vertexShader from "../Shaders/Fireflies/fireflies.vert";
 import fragmentShader from "../Shaders/Fireflies/fireflies.frag";
 import { BLOOM_LAYER, createGlowMaterial } from "./Grace/createMaterial";
 
-const COUNT = 60;
-const SIZE = 1.5; // halo included
-// The first few carry a real light. Each one redraws the ruins six times per
-// frame for its shadows, so the others only glow.
-const LEADS = 3;
-const LIGHT_REACH = 34;
+const COUNT = 36;
+const SIZE = 0.75; // halo included
+// The first few carry a real light. Seen from the ruins: x, z and height.
+const LEAD_HOMES = [
+  // Next to the stones, so these cast shadows
+  [-12.5, -12.5, 4], // lights up the broken wall
+  [11, -22, 3.2],
+  [26, -4, 3],
+  [-22, 13, 3],
+  // On open grass, where there is nothing to cast one
+  [-3, 30, 3],
+  [-35, -4, 3.2],
+  [26, -37, 3],
+  [-13, -37, 3],
+  [43, -19, 3],
+  [-34, 31, 3],
+  [7, 48, 3],
+  [-52, 15, 3],
+];
+const LEADS = LEAD_HOMES.length;
+const SHADOWS = 4; // more would run out of texture units on the character
+const GATHERING = 3; // leads that follow the player, the others stay
+const LIGHT_REACH = 14;
+// The grass around the ruins where the others live. The dirt ends about 19
+// units out.
+const GRASS = { inner: 23, outer: 48, gap: 6, margin: 4 };
 const REACH = 17; // the platform keeps the player almost 12 units away
 
 export default class Fireflies {
   constructor({ position, onOpen }) {
-    this.params = { color: "#d4f25a", light: 32, gatheredLight: 12 };
+    this.params = { color: "#e6e04a", light: 60, gatheredLight: 34 };
     this.onOpen = onOpen;
     this.experience = new Experience();
     this.scene = this.experience.scene;
@@ -40,10 +61,11 @@ export default class Fireflies {
   }
 
   setLeads() {
-    this.leads = Array.from({ length: LEADS }, () => {
+    this.leads = LEAD_HOMES.map((_, i) => {
       const light = new THREE.PointLight(this.color, 0, LIGHT_REACH, 1);
-      light.castShadow = true;
+      light.castShadow = i < SHADOWS;
       light.shadow.mapSize.set(512, 512);
+      light.shadow.normalBias = 0.12; // stones would shade themselves
       light.shadow.needsUpdate = true; // drawn once, even when out of view
       this.instance.add(light);
       return light;
@@ -66,7 +88,16 @@ export default class Fireflies {
         4,
       ),
     );
-    geometry.instanceCount = COUNT;
+    const { x, z } = this.instance.position;
+    const homes = scatterOnGrass(COUNT, { x, z, ...GRASS });
+    geometry.setAttribute(
+      "aHome",
+      new THREE.InstancedBufferAttribute(
+        Float32Array.from(homes.flatMap((home) => [home.x - x, home.z - z])),
+        2,
+      ),
+    );
+    geometry.instanceCount = homes.length;
 
     this.material = createGlowMaterial(vertexShader, fragmentShader, {
       uTime: { value: 0 },
@@ -93,7 +124,7 @@ export default class Fireflies {
       this.color.set(ev.value);
       for (const light of this.leads) light.color.set(ev.value);
     });
-    this.tweaks.addBinding(this.params, "light", { min: 0, max: 60 });
+    this.tweaks.addBinding(this.params, "light", { min: 0, max: 150 });
     this.tweaks.addBinding(this.params, "gatheredLight", {
       label: "light when gathered",
       min: 0,
@@ -131,28 +162,27 @@ export default class Fireflies {
     const { focus, groundRadius } = this.camera;
     const { x, z } = this.instance.position;
     const isInView =
-      Math.hypot(focus.x - x, focus.z - z) < groundRadius + LIGHT_REACH;
+      Math.hypot(focus.x - x, focus.z - z) < groundRadius + 50;
 
     this.leads.forEach((light, i) => {
-      // Between the platform and the pillars, low enough for long shadows
-      const angle = (i / LEADS) * Math.PI * 2 + Math.sin(time * 0.13 + i * 2.1) * 0.6;
-      const reach = 13 + Math.sin(time * 0.31 + i * 1.7) * 1.5;
+      const [homeX, homeZ, height] = LEAD_HOMES[i];
       light.position.set(
-        Math.cos(angle) * reach,
-        6 + Math.sin(time * 0.43 + i * 2.9) * 1.5,
-        Math.sin(angle) * reach,
+        homeX + Math.sin(time * 0.23 + i * 2.1) * 1.6,
+        height + Math.sin(time * 0.43 + i * 2.9) * 0.5,
+        homeZ + Math.cos(time * 0.19 + i * 1.7) * 1.6,
       );
-      const orbit = time * 0.35 + (i / LEADS) * Math.PI * 2;
+      const gather = i < GATHERING ? this.gather : 0;
+      const orbit = time * 0.35 + (i / GATHERING) * Math.PI * 2;
       this.gathered
-        .set(Math.cos(orbit) * 6.5, 5.5 + Math.sin(time + i * 2), Math.sin(orbit) * 6.5)
+        .set(Math.cos(orbit) * 5, 4 + Math.sin(time + i * 2) * 0.7, Math.sin(orbit) * 5)
         .add(this.player);
-      light.position.lerp(this.gathered, this.gather);
+      light.position.lerp(this.gathered, gather);
 
-      // They never go dark: that would switch whole shadows on and off
-      const glow = 0.8 + 0.2 * Math.sin(time * 0.9 + i * 1.9);
+      // They never go dark: that would switch whole pools on and off
+      const glow = 0.85 + 0.15 * Math.sin(time * 0.9 + i * 1.9);
       const { light: strength, gatheredLight } = this.params;
       light.intensity =
-        THREE.MathUtils.lerp(strength, gatheredLight, this.gather) * glow;
+        THREE.MathUtils.lerp(strength, gatheredLight, gather) * glow;
       light.shadow.autoUpdate = isInView;
       this.leadStates[i].set(...light.position, glow);
     });

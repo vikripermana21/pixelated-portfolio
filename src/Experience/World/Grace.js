@@ -18,9 +18,9 @@ export default class Grace {
     this.onOpen = onOpen;
     this.params = {
       color: "#ffb84d",
-      restingLight: 45,
-      discoveredLight: 80,
-      touchedLight: 220,
+      restingLight: 95,
+      discoveredLight: 140,
+      touchedLight: 260,
     };
     this.experience = new Experience();
     this.scene = this.experience.scene;

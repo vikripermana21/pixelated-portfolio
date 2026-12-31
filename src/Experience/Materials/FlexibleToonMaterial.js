@@ -16,10 +16,11 @@ export class FlexibleToonMaterial extends THREE.MeshToonMaterial {
 
     this.userData.isGrass = params.isGrass;
     this.userData.isGround = params.isGround; // paints the road
+    this.userData.isStone = params.isStone; // dark on the side away from a light
     this.userData.uDirtColor = new THREE.Color(params.dirtColor);
     this.userData.uStoneColor = new THREE.Color(params.stoneColor);
     this.userData.uTime = params.time ?? 0.0;
-    this.userData.uStep = params.step ?? 10.0;
+    this.userData.uStep = params.step ?? 5.0;
 
     // Grass only: blades wrap around uCenter inside a square of uPatchSize
     this.userData.uCenter = new THREE.Vector2();
@@ -201,6 +202,25 @@ export class FlexibleToonMaterial extends THREE.MeshToonMaterial {
         #endif
         `,
       );
+
+      if (this.userData.isStone) {
+        shader.fragmentShader = shader.fragmentShader
+          // three keeps faces that look away from a light at 70% brightness
+          .replace(
+            "#include <gradientmap_pars_fragment>",
+            `vec3 getGradientIrradiance( vec3 normal, vec3 lightDirection ) {
+              float facing = dot( normal, lightDirection );
+              return vec3( facing < 0.05 ? 0.0 : facing < 0.45 ? 0.6 : 1.0 );
+            }`,
+          )
+          // The moon's shadow map has no bias, so stones would shade themselves
+          .replace(
+            "#include <lights_fragment_begin>",
+            `#undef getShadow
+            #define getShadow( map, size, intensity, bias, radius, coord ) 1.0
+            #include <lights_fragment_begin>`,
+          );
+      }
 
       if (this.userData.isGrass) {
         shader.fragmentShader = shader.fragmentShader.replace(
@@ -482,7 +502,8 @@ export class FlexibleToonMaterial extends THREE.MeshToonMaterial {
 
   // Without this, three may reuse the floor's shader for the pillars
   customProgramCacheKey() {
-    return `toon-${!!this.userData.isGrass}-${!!this.userData.isGround}`;
+    const { isGrass, isGround, isStone } = this.userData;
+    return `toon-${!!isGrass}-${!!isGround}-${!!isStone}`;
   }
 
   addRoad(shader) {

@@ -1,21 +1,16 @@
 attribute vec4 aSeed;
+attribute vec2 aHome; // its spot on the grass, seen from the ruins
 
 uniform float uTime;
-uniform float uGather; // 0: around the ruins, 1: around the player
+uniform float uGather; // 0: over the grass, 1: around the player
 uniform vec3 uPlayer;
 uniform vec4 uLeads[LEADS]; // position and glow of those with a real light
 
 varying vec2 vUv;
 varying float vGlow;
 
-vec3 aroundRuins() {
-    // Home spot, spread evenly
-    float angle = aSeed.x * 6.28318;
-    float reach = 18.0 * sqrt(aSeed.y);
-    vec3 center = vec3(cos(angle), 0.0, sin(angle)) * reach;
-    // Low over the grass, but above the stone platform in the middle
-    center.y = mix(mix(7.5, 3.0, smoothstep(9.0, 14.0, reach)), 14.0, aSeed.z);
-    return center;
+vec3 overGrass() {
+    return vec3(aHome.x, mix(2.5, 7.0, aSeed.z), aHome.y);
 }
 
 vec3 aroundPlayer() {
@@ -29,12 +24,12 @@ vec3 aroundPlayer() {
 void main() {
     // They leave one after the other
     float gather = smoothstep(aSeed.w * 0.5, 0.5 + aSeed.w * 0.5, uGather);
-    vec3 center = mix(aroundRuins(), aroundPlayer(), gather);
+    vec3 center = mix(overGrass(), aroundPlayer(), gather);
 
     // Wandering: a slow drift with a smaller, quicker one on top
     float t = uTime * mix(0.25, 0.5, aSeed.w);
     vec3 phase = aSeed.xyz * 40.0;
-    vec3 wander = sin(t * vec3(1.0, 1.3, 0.8) + phase) * vec3(3.0, 1.4, 3.0);
+    vec3 wander = sin(t * vec3(1.0, 1.3, 0.8) + phase) * vec3(2.4, 1.0, 2.4);
     wander += sin(t * vec3(3.1, 3.7, 2.7) + phase.zxy) * vec3(0.8, 0.5, 0.8);
     center += wander * mix(1.0, 0.35, gather);
 

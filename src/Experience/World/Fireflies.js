@@ -2,6 +2,7 @@ import * as THREE from "three";
 import gsap from "gsap";
 import Experience from "../Experience";
 import GraceTrigger, { KNEEL_DELAY } from "../Utils/GraceTrigger";
+import { flight } from "../Utils/flight";
 import { scatterOnGrass } from "../Utils/scatterOnGrass";
 import { inputStore } from "../Utils/Store";
 import vertexShader from "../Shaders/Fireflies/fireflies.vert";
@@ -13,16 +14,16 @@ const COUNT = 36;
 const SIZE = 0.75; // halo included
 const LEADS = LEAD_HOMES.length; // the first few carry a real light
 const SHADOWS = 4; // more would run out of texture units on the character
-const GATHERING = 3; // leads that follow the player, the others stay
 const LIGHT_REACH = 14;
 // The grass around the ruins where the others live. The dirt ends about 19
 // units out.
 const GRASS = { inner: 23, outer: 48, gap: 6, margin: 4 };
+const ROAM = 7; // how far the small ones fly from their home
 const REACH = 17; // the platform keeps the player almost 12 units away
 
 export default class Fireflies {
   constructor({ position, onOpen }) {
-    this.params = { color: "#e6e04a", light: 60, gatheredLight: 34 };
+    this.params = { color: "#e6e04a", light: 60 };
     this.onOpen = onOpen;
     this.experience = new Experience();
     this.scene = this.experience.scene;
@@ -32,8 +33,6 @@ export default class Fireflies {
     this.world = this.experience.world;
 
     this.trigger = new GraceTrigger(REACH);
-    this.gather = 0; // 1: around the player
-    this.player = new THREE.Vector3(); // seen from the ruins, a bit behind
 
     this.instance = new THREE.Group();
     this.instance.position.set(...position);
@@ -54,7 +53,6 @@ export default class Fireflies {
       this.instance.add(light);
       return light;
     });
-    this.gathered = new THREE.Vector3();
     // Position and glow of each lead, for the sprites
     this.leadStates = this.leads.map(() => new THREE.Vector4());
   }
@@ -83,12 +81,19 @@ export default class Fireflies {
     );
     geometry.instanceCount = homes.length;
 
+    // Offset from home and glow of each firefly, new every frame
+    this.flights = new THREE.InstancedBufferAttribute(
+      new Float32Array(homes.length * 4),
+      4,
+    );
+    this.flights.setUsage(THREE.DynamicDrawUsage);
+    geometry.setAttribute("aFlight", this.flights);
+    this.seeds = homes.map(() => Math.random());
+
     this.material = createGlowMaterial(vertexShader, fragmentShader, {
       uTime: { value: 0 },
       uColor: { value: this.color },
       uLeads: { value: this.leadStates },
-      uGather: { value: 0 },
-      uPlayer: { value: this.player },
     });
     this.material.defines = { LEADS };
     this.swarm = new THREE.Mesh(geometry, this.material);
@@ -109,14 +114,9 @@ export default class Fireflies {
       for (const light of this.leads) light.color.set(ev.value);
     });
     this.tweaks.addBinding(this.params, "light", { min: 0, max: 150 });
-    this.tweaks.addBinding(this.params, "gatheredLight", {
-      label: "light when gathered",
-      min: 0,
-      max: 60,
-    });
   }
 
-  updatePlayer() {
+  updateTrigger() {
     const player = this.world.character.instance.position;
     const { x, z } = this.instance.position;
     const distance = Math.hypot(player.x - x, player.z - z);
@@ -127,19 +127,10 @@ export default class Fireflies {
         if (this.trigger.isNear) this.onOpen();
       });
     }
-
-    const { damp } = THREE.MathUtils;
-    const delta = Math.min(this.time.delta * 0.001, 0.1);
-    this.gather = damp(this.gather, this.trigger.isNear ? 1 : 0, 1.3, delta);
-    for (const axis of ["x", "y", "z"]) {
-      const target = player[axis] - this.instance.position[axis];
-      this.player[axis] = damp(this.player[axis], target, 3, delta);
-    }
-    this.material.uniforms.uGather.value = this.gather;
   }
 
   update() {
-    this.updatePlayer();
+    this.updateTrigger();
     const time = this.time.elapsed * 0.001;
     this.material.uniforms.uTime.value = time;
 
@@ -149,26 +140,25 @@ export default class Fireflies {
       Math.hypot(focus.x - x, focus.z - z) < groundRadius + 50;
 
     this.leads.forEach((light, i) => {
-      const [homeX, homeZ, height] = LEAD_HOMES[i];
-      light.position.set(
-        homeX + Math.sin(time * 0.23 + i * 2.1) * 1.6,
-        height + Math.sin(time * 0.43 + i * 2.9) * 0.5,
-        homeZ + Math.cos(time * 0.19 + i * 1.7) * 1.6,
-      );
-      const gather = i < GATHERING ? this.gather : 0;
-      const orbit = time * 0.35 + (i / GATHERING) * Math.PI * 2;
-      this.gathered
-        .set(Math.cos(orbit) * 5, 4 + Math.sin(time + i * 2) * 0.7, Math.sin(orbit) * 5)
-        .add(this.player);
-      light.position.lerp(this.gathered, gather);
-
-      // They never go dark: that would switch whole pools on and off
-      const glow = 0.85 + 0.15 * Math.sin(time * 0.9 + i * 1.9);
-      const { light: strength, gatheredLight } = this.params;
-      light.intensity =
-        THREE.MathUtils.lerp(strength, gatheredLight, gather) * glow;
+      const [homeX, homeZ, height, roam] = LEAD_HOMES[i];
+      const { offset, glow } = flight(time, this.seeds[i]);
+      const [x, y, z] = offset;
+      light.position.set(homeX + x * roam, height + y, homeZ + z * roam);
+      light.intensity = this.params.light * glow;
       light.shadow.autoUpdate = isInView;
       this.leadStates[i].set(...light.position, glow);
     });
+
+    for (let i = LEADS; i < this.seeds.length; i++) {
+      const { offset, glow } = flight(time, this.seeds[i]);
+      this.flights.setXYZW(
+        i,
+        offset[0] * ROAM,
+        offset[1] * 1.8,
+        offset[2] * ROAM,
+        glow,
+      );
+    }
+    this.flights.needsUpdate = true;
   }
 }

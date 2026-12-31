@@ -26,3 +26,19 @@ test("no firefly light floats into a tree, or a tree into another", () => {
     }
   });
 });
+
+test("fireflies with a light roam without crossing the road or a trunk", () => {
+  // The first one lights the broken wall, right at the edge of the dirt
+  LEAD_HOMES.forEach(([x, z, , roam], i) => {
+    assert.ok(roam > 0, `${x}, ${z} does not move`);
+    for (let angle = 0; angle < Math.PI * 2; angle += Math.PI / 16) {
+      const spot = [x + Math.cos(angle) * roam, z + Math.sin(angle) * roam];
+      if (i > 0) {
+        assert.ok(!isOnRoad(spot[0] - 70, spot[1] - 70), `${x}, ${z} reaches the road`);
+      }
+      for (const tree of TREES) {
+        assert.ok(distance(tree, spot) >= 2.5, `${x}, ${z} reaches a trunk`);
+      }
+    }
+  });
+});

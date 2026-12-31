@@ -54,6 +54,8 @@ export default class Composer {
     this.renderPass = new RenderPass(this.scene, this.camera.instance);
 
     this.bloomComposer = new EffectComposer(this.renderer.instance);
+    // Bloom is blurry anyway, so half resolution is enough
+    this.bloomComposer.setPixelRatio(this.renderer.instance.getPixelRatio() / 2);
     this.bloomComposer.addPass(this.renderPass);
 
     this.bloomPass = new UnrealBloomPass(
@@ -82,9 +84,7 @@ export default class Composer {
   setInstance() {
     this.instance = new EffectComposer(this.renderer.instance);
 
-    this.instance.addPass(this.renderPass);
-
-    // Pixelated Pass
+    // Pixelated Pass (renders the scene itself, so no RenderPass is needed before it)
     this.pixelatedPass = new PixelationPass(
       3,
       this.scene,
@@ -129,10 +129,15 @@ export default class Composer {
     this.scene.traverse((child) => {
       this.nonBloomed(child);
     });
+    // Grass (layer 1) never blooms, so skip it here
+    this.camera.instance.layers.disable(1);
     this.bloomComposer.render();
+    this.camera.instance.layers.enable(1);
     this.scene.traverse((child) => {
       this.restoreMaterial(child);
     });
+    // Refresh the shadow map once per frame instead of once per scene render
+    this.renderer.instance.shadowMap.needsUpdate = true;
     this.instance.render();
   }
 }

@@ -151,29 +151,21 @@ export class FlexibleToonMaterial extends THREE.MeshToonMaterial {
           return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
         }
 
-        // Smooth value noise
-        float valueNoise(vec3 p) {
-          vec3 i = floor(p);
-          vec3 f = fract(p);
+        // Smooth value noise (2D slice at z = 0)
+        float valueNoise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
           f = f * f * (3.0 - 2.0 * f);
 
           return mix(
-            mix(
-              mix(hash(i + vec3(0,0,0)), hash(i + vec3(1,0,0)), f.x),
-              mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x),
-              f.y
-            ),
-            mix(
-              mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x),
-              mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x),
-              f.y
-            ),
-            f.z
+            mix(hash(vec3(i, 0.0)), hash(vec3(i + vec2(1,0), 0.0)), f.x),
+            mix(hash(vec3(i + vec2(0,1), 0.0)), hash(vec3(i + vec2(1,1), 0.0)), f.x),
+            f.y
           );
         }
 
         // ☁️ Cloud FBM
-        float fbm(vec3 p) {
+        float fbm(vec2 p) {
           float value = 0.0;
           float amplitude = 0.5;
 
@@ -443,7 +435,7 @@ export class FlexibleToonMaterial extends THREE.MeshToonMaterial {
         wPosition.x += uTime;
 
         // ☁️ Cloud noise in world space (XZ plane)
-          float cloud = fbm(vec3(wPosition.xz * uNoiseScale, 0.0));
+          float cloud = fbm(wPosition.xz * uNoiseScale);
 
           // Center + strength
             cloud = (cloud - 0.5) * uNoiseStrength;

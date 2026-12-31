@@ -78,6 +78,5 @@ export default class Grass3 {
 
   update() {
     this.mat.time = this.time.elapsed * 0.001;
-    this.instance.instanceMatrix.needsUpdate = true;
   }
 }

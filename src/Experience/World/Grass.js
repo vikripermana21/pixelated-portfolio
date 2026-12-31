@@ -92,6 +92,5 @@ export default class Grass {
     //   this.dummy.updateMatrix();
     //   this.instance.setMatrixAt(i, this.dummy.matrix);
     // }
-    this.instance.instanceMatrix.needsUpdate = true;
   }
 }

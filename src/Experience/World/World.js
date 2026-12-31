@@ -9,6 +9,7 @@ import GrassTrail from "./GrassTrail";
 import Grace from "./Grace";
 import Fireflies from "./Fireflies";
 import Wilderness from "./Wilderness";
+import Traces from "./Traces";
 import Physics from "./Physics";
 import Character from "./Character";
 import { about, projects } from "../../content";
@@ -49,6 +50,7 @@ export default class World {
     });
     const ruins = [-70, 0, -70];
     this.wilderness = new Wilderness();
+    this.traces = new Traces();
     this.fireflies = new Fireflies({
       position: ruins,
       onOpen: () => panel.open("Projects", projects),
@@ -90,6 +92,7 @@ export default class World {
     if (this.grass2) this.grass2.update();
     if (this.grass3) this.grass3.update();
     if (this.wilderness) this.wilderness.update();
+    if (this.traces) this.traces.update();
     if (this.grace) this.grace.update();
     if (this.fireflies) {
       this.fireflies.update();

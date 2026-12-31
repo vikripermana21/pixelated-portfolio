@@ -11,6 +11,17 @@ const bend = (along) =>
   Math.sin((along * Math.PI) / ROAD.length) *
   (13 + 9 * Math.sin(along * 0.037 + 0.8));
 
+// A place next to the walk: how far along it, from the Grace (0) to the ruins
+// (99), and how far to the right of its middle, seen on the screen
+export const besideRoad = (along, right) => {
+  const slope = bend(along + 0.5) - bend(along - 0.5);
+  const across = bend(along) + right * Math.hypot(1, slope);
+  return {
+    x: (across - along) * Math.SQRT1_2,
+    z: (-across - along) * Math.SQRT1_2,
+  };
+};
+
 // Distance to the edge of the road or a clearing: negative on it
 export const distanceToRoad = (x, z) => {
   const along = -(x + z) * Math.SQRT1_2;

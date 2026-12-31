@@ -1,4 +1,5 @@
 import { LEAD_HOMES, TREES } from "../World/ruinsLayout.js";
+import { TRACES } from "../World/walkLayout.js";
 import { distanceToRoad } from "./road.js";
 
 export const CELL = 24;
@@ -46,13 +47,21 @@ const isClearOf = (homes, x, z, room) =>
 const isClearOfLights = (x, z, extra) =>
   isClearOf(LEAD_HOMES, x, z, ([, , , roam]) => roam + extra);
 
+const isClearOfTraces = (x, z, extra) =>
+  TRACES.every((trace) => Math.hypot(x - trace.x, z - trace.z) > trace.radius + extra);
+
 const canHoldTree = (x, z, road) =>
   road >= 6 &&
   isClearOfLights(x, z, 5) &&
   isClearOfLights(x - DOWN_SCREEN, z - DOWN_SCREEN, 3) && // hides no pool
-  isClearOf(TREES, x, z, () => 11);
+  isClearOf(TREES, x, z, () => 11) &&
+  isClearOfTraces(x, z, 4) &&
+  isClearOfTraces(x - DOWN_SCREEN, z - DOWN_SCREEN, 5);
 const canHoldSmall = (x, z, road) =>
-  road >= 2 && isClearOfLights(x, z, 2) && isClearOf(TREES, x, z, () => 4);
+  road >= 2 &&
+  isClearOfLights(x, z, 2) &&
+  isClearOf(TREES, x, z, () => 4) &&
+  isClearOfTraces(x, z, 2);
 
 // Everything that grows in one cell of the endless world. Nothing is stored:
 // the place itself decides, so it looks the same on every visit.

@@ -7,7 +7,7 @@ export default class Floor {
   constructor() {
     this.params = {
       color: "#56704a",
-      step: 10.0,
+      step: 5.0, // few steps, so light falls in flat bands
       dirtColor: "#8a735c",
       stoneColor: "#94806b",
     };

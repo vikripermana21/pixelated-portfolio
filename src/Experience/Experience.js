@@ -6,6 +6,7 @@ import Renderer from "./Renderer";
 import sources from "./sources";
 import Banner from "./UI/Banner";
 import GraceButton from "./UI/GraceButton";
+import Panel from "./UI/Panel";
 import Preloader from "./UI/Preloader";
 import InputController from "./UI/InputController";
 import Debug from "./Utils/Debug";
@@ -17,6 +18,8 @@ import nipplejs from "nipplejs";
 import { inputStore } from "./Utils/Store";
 import JoystickController from "./UI/JoystickController";
 
+const FIRST_FRAMES = 5;
+
 let instance;
 export default class Experience {
   constructor(_canvas) {
@@ -26,6 +29,7 @@ export default class Experience {
     }
     instance = this;
 
+    this.framesShown = 0;
     this.outlineObject = [];
 
     this.canvas = _canvas;
@@ -50,6 +54,7 @@ export default class Experience {
     this.composer = new Composer();
     this.banner = new Banner();
     this.graceButton = new GraceButton();
+    this.panel = new Panel();
     this.world = new World();
 
     this.sizes.on("resize", () => {
@@ -73,8 +78,10 @@ export default class Experience {
     this.camera.update();
     this.world.update();
     this.composer.update();
-    // The first frame is slow, so it is part of loading
-    if (this.world.isBuilt) this.preloader.finish("world");
+    // The first frames are slow, so they are part of loading
+    if (this.world.isBuilt && ++this.framesShown === FIRST_FRAMES) {
+      this.preloader.finish("world");
+    }
     this.stats?.end();
   }
 }

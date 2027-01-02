@@ -1,4 +1,4 @@
-import { inputStore } from "../Utils/Store";
+import { inputStore, releaseInput, setInput } from "../Utils/Store";
 
 export default class InputController {
   constructor() {
@@ -29,14 +29,7 @@ export default class InputController {
 
   releaseAll() {
     this.keyPressed = {};
-    inputStore.setState({
-      forward: false,
-      backward: false,
-      left: false,
-      right: false,
-      run: false,
-      stick: { x: 0, y: 0 },
-    });
+    releaseInput();
   }
 
   onKeyDown(event) {
@@ -44,27 +37,27 @@ export default class InputController {
 
     switch (event.code) {
       case "KeyE":
-        inputStore.setState({ touchGrace: true });
+        setInput({ touchGrace: true });
         break;
       case "KeyW":
       case "ArrowUp":
-        inputStore.setState({ forward: true });
+        setInput({ forward: true });
         break;
       case "KeyA":
       case "ArrowLeft":
-        inputStore.setState({ left: true });
+        setInput({ left: true });
         break;
       case "KeyS":
       case "ArrowDown":
-        inputStore.setState({ backward: true });
+        setInput({ backward: true });
         break;
       case "KeyD":
       case "ArrowRight":
-        inputStore.setState({ right: true });
+        setInput({ right: true });
         break;
       case "ShiftLeft":
       case "ShiftRight":
-        inputStore.setState({ run: true });
+        setInput({ run: true });
         break;
     }
     this.keyPressed[event.code] = true;
@@ -74,23 +67,23 @@ export default class InputController {
     switch (event.code) {
       case "KeyW":
       case "ArrowUp":
-        inputStore.setState({ forward: false });
+        setInput({ forward: false });
         break;
       case "KeyA":
       case "ArrowLeft":
-        inputStore.setState({ left: false });
+        setInput({ left: false });
         break;
       case "KeyS":
       case "ArrowDown":
-        inputStore.setState({ backward: false });
+        setInput({ backward: false });
         break;
       case "KeyD":
       case "ArrowRight":
-        inputStore.setState({ right: false });
+        setInput({ right: false });
         break;
       case "ShiftLeft":
       case "ShiftRight":
-        inputStore.setState({ run: false });
+        setInput({ run: false });
         break;
     }
     this.keyPressed[event.code] = false;

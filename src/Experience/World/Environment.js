@@ -6,11 +6,11 @@ import { wind } from "../Materials/FlexibleToonMaterial";
 export default class Environment {
   constructor() {
     this.params = {
-      // Dusk: dim blue sky and cool moonlight, so the Grace stands out
-      ambientLightColor: "#6377a8",
-      ambientLightIntensity: 1.0,
-      directionalLightColor: "#a6bcf2",
-      directionalLightIntensity: 7.0,
+      // Night: deep blue, so the Grace and the fireflies stand out
+      ambientLightColor: "#28509c",
+      ambientLightIntensity: 3.8,
+      directionalLightColor: "#7f9cf0",
+      directionalLightIntensity: 8.0,
       pointLightIntensity: 0,
       pointLightColor: "#f8f3c7",
       pointLightDecay: 1,

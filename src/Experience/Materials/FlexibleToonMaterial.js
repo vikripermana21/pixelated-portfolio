@@ -16,10 +16,14 @@ export class FlexibleToonMaterial extends THREE.MeshToonMaterial {
 
     this.userData.isGrass = params.isGrass;
     this.userData.isGround = params.isGround; // paints the road
+    this.userData.isStone = params.isStone; // dark on the side away from a light
+    // Leaves: sway, and each tree has its own opacity
+    this.userData.isFoliage = params.isFoliage;
+    this.userData.opacities = params.opacities ?? [];
     this.userData.uDirtColor = new THREE.Color(params.dirtColor);
     this.userData.uStoneColor = new THREE.Color(params.stoneColor);
     this.userData.uTime = params.time ?? 0.0;
-    this.userData.uStep = params.step ?? 10.0;
+    this.userData.uStep = params.step ?? 5.0;
 
     // Grass only: blades wrap around uCenter inside a square of uPatchSize
     this.userData.uCenter = new THREE.Vector2();
@@ -38,6 +42,7 @@ export class FlexibleToonMaterial extends THREE.MeshToonMaterial {
       shader.uniforms.uStoneColor = { value: this.userData.uStoneColor };
       shader.uniforms.uCenter = { value: this.userData.uCenter };
       shader.uniforms.uPatchSize = { value: this.userData.uPatchSize };
+      shader.uniforms.uOpacities = { value: this.userData.opacities };
       shader.uniforms.uTrail = { value: this.userData.uTrail };
       shader.uniforms.uWindStrength = wind.strength;
       shader.uniforms.uWindSpeed = wind.speed;
@@ -66,6 +71,7 @@ export class FlexibleToonMaterial extends THREE.MeshToonMaterial {
       );
 
       if (this.userData.isGround) this.addRoad(shader);
+      if (this.userData.isFoliage) this.addFoliage(shader);
 
       if (this.userData.isGrass) {
         shader.vertexShader = shader.vertexShader.replace(
@@ -201,6 +207,25 @@ export class FlexibleToonMaterial extends THREE.MeshToonMaterial {
         #endif
         `,
       );
+
+      if (this.userData.isStone) {
+        shader.fragmentShader = shader.fragmentShader
+          // three keeps faces that look away from a light at 70% brightness
+          .replace(
+            "#include <gradientmap_pars_fragment>",
+            `vec3 getGradientIrradiance( vec3 normal, vec3 lightDirection ) {
+              float facing = dot( normal, lightDirection );
+              return vec3( facing < 0.05 ? 0.0 : facing < 0.45 ? 0.6 : 1.0 );
+            }`,
+          )
+          // The moon's shadow map has no bias, so stones would shade themselves
+          .replace(
+            "#include <lights_fragment_begin>",
+            `#undef getShadow
+            #define getShadow( map, size, intensity, bias, radius, coord ) 1.0
+            #include <lights_fragment_begin>`,
+          );
+      }
 
       if (this.userData.isGrass) {
         shader.fragmentShader = shader.fragmentShader.replace(
@@ -482,7 +507,43 @@ export class FlexibleToonMaterial extends THREE.MeshToonMaterial {
 
   // Without this, three may reuse the floor's shader for the pillars
   customProgramCacheKey() {
-    return `toon-${!!this.userData.isGrass}-${!!this.userData.isGround}`;
+    const { isGrass, isGround, isStone, isFoliage } = this.userData;
+    return `toon-${!!isGrass}-${!!isGround}-${!!isStone}-${!!isFoliage}`;
+  }
+
+  addFoliage(shader) {
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        "void main() {",
+        `attribute float aTree;
+        uniform float uOpacities[${this.userData.opacities.length}];
+        flat varying float vOpacity;
+        void main() {
+        vOpacity = uOpacities[int(aTree)];`,
+      )
+      .replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+        float swayTime = floor(uTime * uWindPoses) / uWindPoses * uWindSpeed;
+        float sway = sin(position.x * 0.3 - swayTime * 1.4 + position.y * 0.5);
+        transformed.xz += vec2(0.95, -0.32) * sway * 0.13 * uWindStrength;`,
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        "void main() {",
+        "flat varying float vOpacity;\nvoid main() {",
+      )
+      .replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+        diffuseColor.a = vOpacity;`,
+      )
+      // Leaves are seen from both sides, but always shaded from the outside
+      .replace(
+        "#include <normal_fragment_begin>",
+        `vec3 normal = normalize( vNormal );
+        vec3 nonPerturbedNormal = normal;`,
+      );
   }
 
   addRoad(shader) {
@@ -557,6 +618,6 @@ export class FlexibleToonMaterial extends THREE.MeshToonMaterial {
   }
 
   get time() {
-    return this.userData.uStep;
+    return this.userData.uTime;
   }
 }

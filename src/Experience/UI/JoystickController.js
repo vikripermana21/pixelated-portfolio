@@ -1,6 +1,6 @@
 import Experience from "../Experience";
 import nipplejs from "nipplejs";
-import { inputStore } from "../Utils/Store";
+import { setInput } from "../Utils/Store";
 import { stickToVector } from "../Utils/movement";
 
 export default class JoystickController {
@@ -24,13 +24,13 @@ export default class JoystickController {
 
     this.instance.on("move", (evt, data) => {
       const radius = this.options.size / 2;
-      inputStore.setState({
+      setInput({
         stick: stickToVector(data.angle.radian, data.distance, radius),
       });
     });
 
     this.instance.on("end", () => {
-      inputStore.setState({ stick: { x: 0, y: 0 } });
+      setInput({ stick: { x: 0, y: 0 } });
     });
   }
 }
